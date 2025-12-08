@@ -19,6 +19,9 @@ New features
 - :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
   between auto (following the OS preference), light and dark, and remembers the
   choice in the browser.
+- :doc:`plugins/web`: The ``/album/<id>/art`` endpoint now falls back to
+  extracting art embedded in the album's media files when the album has no cover
+  art file.
 
 Bug fixes
 ~~~~~~~~~
