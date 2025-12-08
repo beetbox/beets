@@ -16,6 +16,9 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- :doc:`plugins/web`: The ``/album/<id>/art`` endpoint now falls back to
+  extracting art embedded in the album's media files when the album has no
+  ``artpath``.
 
 Bug fixes
 ~~~~~~~~~
