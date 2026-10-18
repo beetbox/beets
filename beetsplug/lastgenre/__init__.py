@@ -96,11 +96,13 @@ def get_depth(tag: str, branches: CanonTree) -> int | None:
 
 
 def sort_by_depth(tags: list[str], branches: CanonTree) -> list[str]:
-    """Given a list of tags, sort the tags by their depths in the genre tree."""
+    """Sort tags by depth, keeping tags that are not in the genre tree last."""
     depth_tag_pairs = [(get_depth(t, branches), t) for t in tags]
     depth_tag_pairs = [e for e in depth_tag_pairs if e[0] is not None]
     depth_tag_pairs.sort(reverse=True)
-    return [p[1] for p in depth_tag_pairs]
+    sorted_tags = [p[1] for p in depth_tag_pairs]
+    unranked_tags = [t for t in tags if get_depth(t, branches) is None]
+    return sorted_tags + unranked_tags
 
 
 # Main plugin logic.
@@ -502,6 +504,9 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         """
         resolved_genres = self._combine_resolve_and_log(
             keep_genres, new_genres, artist=artist
+        )
+        self._log.extra_debug(
+            "Resolved genres at {} stage: {}", stage_label, resolved_genres
         )
         if resolved_genres:
             suffix = "whitelist" if self.whitelist else "any"
