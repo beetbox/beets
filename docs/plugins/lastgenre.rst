@@ -66,9 +66,9 @@ The relevant subtree path in the default tree looks like this:
                 - viking metal
 
 Considering that, it's not very useful to use the default whitelist (which
-contains about any genre contained in the tree) with canonicalization because
-nothing would ever be matched to a more generic node since all the specific
-subgenres are in the whitelist to begin with.
+contains every genre in the tree) with canonicalization because nothing would
+ever be matched to a more generic node since all the specific subgenres are in
+the whitelist to begin with.
 
 If you use canonicalization *without* a whitelist, the plugin will simply map
 every genre to its top-most root category in the tree (e.g., ``Viking Metal`` →
