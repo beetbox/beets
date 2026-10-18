@@ -347,7 +347,23 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
         # Non-canonical tag ('chill out') present.
         tags = ("electronic", "ambient", "chill out")
         res = lastgenre.sort_by_depth(tags, self.plugin.c14n_branches)
-        assert res == ["ambient", "electronic"]
+        assert res == ["ambient", "electronic", "chill out"]
+
+    def test_cleanup_keeps_whitelisted_genre_outside_tree(self):
+        self.config["lastgenre"]["force"] = False
+        self.config["lastgenre"]["cleanup_existing"] = True
+        self._setup_config(
+            whitelist=False, canonical=False, count=10, prefer_specific=True
+        )
+        self.plugin.whitelist = {"custom genre"}
+
+        item = _common.item()
+        item.genres = ["custom genre"]
+
+        assert self.plugin._get_genre(item) == (
+            ["Custom Genre"],
+            "keep + cleanup, whitelist",
+        )
 
     # Ignorelist tests in resolve_genres and _is_ignored
 
