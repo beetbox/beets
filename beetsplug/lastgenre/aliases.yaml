@@ -1,6 +1,8 @@
 # Ampersands / Delimiters
 drum and bass:
     - d(rum)?[ &n/]*b(ass)?
+drill and bass:
+    - drill[ &n/]*bass
 r&b:
     - r(hythm)?[ &n/]*b(lues)?
 rock and roll:
@@ -14,6 +16,7 @@ rock and roll:
     - (g?lo)[- ]*(fi)
     - ([pg])[- ]*(funk)
     - (synth)[- ]*(pop)
+    - (reggae)[ -]*(pop)
 avant-garde:
     - avant[- ]*(garde?)?
 
@@ -25,6 +28,9 @@ avant-garde:
     - (ska)[ -]*(jazz)
     - (synth)[- ]*(funk)
     - (glitch|hip|trip)y?(?:[ -]*hip)?[ -]*(hop)
+    - (ragga hip)[ -]*(hop)
+    - (italo)[ -]*(disco|house)
+    - (doo)[ -]*(wop)
 
 # Removing delimiters
 \1\2:
@@ -53,6 +59,10 @@ footwork:
     - (chicago )?footwork( music)?
 juke:
     - (chicago )?juke( music| house)?
+balearic beat:
+    - balearic house
+    - balearic
+    - ibiza house
 
 # Compound genres
 alternative rock:

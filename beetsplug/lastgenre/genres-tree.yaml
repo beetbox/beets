@@ -279,11 +279,13 @@
         - dubtronica
         - ethnic electronica
         - moombahton
-        - nu jazz
+        - nu jazz:
+            - future jazz
         - trip hop
     - drum and bass:
         - darkcore
         - darkstep
+        - drill and bass
         - drumfunk
         - drumstep
         - hardstep
@@ -298,7 +300,6 @@
         - raggacore
         - sambass
         - techstep
-        - leftfield
         - halftime
     - electro:
         - crunk
@@ -517,6 +518,7 @@
     - new school hip hop
     - old school hip hop
     - political hip hop
+    - ragga hip hop
     - rap opera
     - rap rock:
         - rap metal
@@ -557,6 +559,7 @@
     - free jazz
     - gypsy jazz
     - hard bop
+    - instrumental jazz
     - jazz fusion
     - jazz rock
     - jazz-funk
@@ -625,6 +628,7 @@
     - vispop
     - wonky pop
 - r&b:
+    - doo wop
     - funk:
         - deep funk
         - go-go
@@ -753,6 +757,7 @@
             - post-hardcore:
                 - emo:
                     - screamo
+                - melodic hardcore
             - powerviolence
             - street punk
             - thrashcore
@@ -772,7 +777,8 @@
         - nagoya kei
 - reggae:
     - roots reggae
-    - reggae fusion
+    - reggae fusion:
+        - reggae-pop
     - reggae en español:
         - spanish reggae
         - reggae 110
@@ -787,6 +793,7 @@
         - rocksteady
     - dub
 - soundtrack:
+- spoken word:
 - singer-songwriter:
     - cantautorato
     - cantautor

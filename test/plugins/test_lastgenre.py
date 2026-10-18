@@ -67,6 +67,19 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
             "blues",
         ]
 
+    def test_default_tree_genres_are_whitelisted(self):
+        self._setup_config(canonical=True, whitelist=True)
+        # flatten_tree represents null leaves as the string "None".
+        tree_genres = {
+            genre
+            for branch in self.plugin.c14n_branches
+            for genre in (branch[:-1] if branch[-1] == "None" else branch)
+        }
+        missing = tree_genres - self.plugin.whitelist
+        assert not missing, (
+            f"Tree genres missing from whitelist: {sorted(missing)}"
+        )
+
     def test_whitelist_custom(self):
         """Keep only genres that are in the whitelist."""
         self._setup_config(whitelist={"blues", "rock", "jazz"}, count=2)
@@ -854,14 +867,13 @@ def mock_lastfm(monkeypatch):
         ),
         # Canonicalize original genre when force is **off** and
         # whitelist, canonical and cleanup_existing are on.
-        # "Cosmic Disco" is not in the default whitelist, thus gets resolved "up" in the
-        # tree to "Disco" and "Electronic".
+        # A custom whitelist resolves "Cosmic Disco" to "Disco" and "Electronic".
         _p(
             {
                 "force": False,
                 "keep_existing": False,
                 "source": "artist",
-                "whitelist": True,
+                "whitelist": ["disco", "electronic"],
                 "canonical": True,
                 "cleanup_existing": True,
                 "prefer_specific": False,
@@ -1064,7 +1076,7 @@ def mock_lastfm(monkeypatch):
             ["original unknown", "Blues", "Rock", "Folk", "Metal"],
             {("album",): ["Jazz", "Bebop", "Hardbop"]},
             (
-                ["Blues", "Rock", "Metal", "Jazz", "Bebop"],
+                ["Blues", "Rock", "Folk", "Metal", "Jazz"],
                 "keep + album, whitelist",
             ),
             id="limit-many-results",
@@ -1088,14 +1100,13 @@ def mock_lastfm(monkeypatch):
         ),
         # canonicalization transforms non-whitelisted genres to canonical forms
         #
-        # "Acid Techno" is not in the default whitelist, thus gets resolved "up" in the
-        # tree to "Techno" and "Electronic".
+        # A custom whitelist resolves "Acid Techno" to "Techno" and "Electronic".
         _p(
             {
                 "force": True,
                 "keep_existing": False,
                 "source": "album",
-                "whitelist": True,
+                "whitelist": ["techno", "electronic"],
                 "canonical": True,
                 "prefer_specific": False,
                 "count": 10,
@@ -1139,15 +1150,19 @@ def mock_lastfm(monkeypatch):
         # canonicalization transforms non-whitelisted original genres to canonical
         # forms and deduplication works.
         #
-        # "Cosmic Disco" is not in the default whitelist, thus gets resolved "up" in the
-        # tree to "Disco" and "Electronic". New genre "Detroit Techno" resolves to
-        # "Techno". Both resolve to "Electronic" which gets deduplicated.
+        # A custom whitelist resolves "Cosmic Disco" to "Disco" and "Electronic".
+        # "Detroit Techno" resolves to "Techno" and "Electronic", which is deduplicated.
         _p(
             {
                 "force": True,
                 "keep_existing": True,
                 "source": "album",
-                "whitelist": True,
+                "whitelist": [
+                    "disco",
+                    "electronic",
+                    "detroit techno",
+                    "techno",
+                ],
                 "canonical": True,
                 "prefer_specific": False,
                 "count": 10,
@@ -1163,14 +1178,13 @@ def mock_lastfm(monkeypatch):
         # canonicalization transforms non-whitelisted original genres to canonical
         # forms and deduplication works, **even** when no new genres are found online.
         #
-        # "Cosmic Disco" is not in the default whitelist, thus gets resolved "up" in the
-        # tree to "Disco" and "Electronic".
+        # A custom whitelist resolves "Cosmic Disco" to "Disco" and "Electronic".
         _p(
             {
                 "force": True,
                 "keep_existing": True,
                 "source": "album",
-                "whitelist": True,
+                "whitelist": ["disco", "electronic"],
                 "canonical": True,
                 "prefer_specific": False,
                 "count": 10,
@@ -1280,13 +1294,26 @@ def mock_lastfm(monkeypatch):
     ],
 )
 def test_get_genre(
-    mock_lastfm, config, config_values, item_genre, mock_genres, expected_result
+    mock_lastfm,
+    config,
+    config_values,
+    item_genre,
+    mock_genres,
+    expected_result,
+    tmp_path,
 ):
     """Test _get_genre with various configurations."""
     mock_lastfm(mock_genres)
+    config_values = config_values.copy()
+    if isinstance(config_values.get("whitelist"), list):
+        whitelist_path = tmp_path / "whitelist.txt"
+        whitelist_path.write_text(
+            "\n".join(config_values["whitelist"]), encoding="utf-8"
+        )
+        config_values["whitelist"] = str(whitelist_path)
     config["lastgenre"].set(config_values)
     plugin = lastgenre.LastGenrePlugin()
-    # Loads the default whitelist and canonicalization tree. With the
+    # Loads the configured whitelist and canonicalization tree. With the
     # whitelist enabled the plugin filters the results itself, so the mocked
     # genres don't need to be pre-filtered.
     plugin.setup()
@@ -1787,6 +1814,24 @@ class TestAliases(PluginTestHelper):
             ("shoegazer", "shoegaze"),
             ("shoegazing", "shoegaze"),
             ("hip-hop", "hip hop"),
+            ("doo wop", "doo wop"),
+            ("doo-wop", "doo wop"),
+            ("doowop", "doo wop"),
+            ("spoken word", "spoken word"),
+            ("instrumental jazz", "instrumental jazz"),
+            ("trance", "trance"),
+            ("ragga hip hop", "ragga hip hop"),
+            ("ragga hip-hop", "ragga hip hop"),
+            ("country rock", "country rock"),
+            ("leftfield", "leftfield"),
+            ("underground hip hop", "underground hip hop"),
+            ("drill and bass", "drill and bass"),
+            ("future jazz", "future jazz"),
+            ("reggae pop", "reggae-pop"),
+            ("reggae-pop", "reggae-pop"),
+            ("reggaepop", "reggae-pop"),
+            ("balearic", "balearic beat"),
+            ("balearic beat", "balearic beat"),
             ("triphop", "trip hop"),
             ("punk", "punk rock"),
             ("alt", "alt"),

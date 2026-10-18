@@ -1,6 +1,7 @@
 2 tone
 2-step
 4-beat
+4x4
 4x4 garage
 8-bit
 acapella
@@ -9,13 +10,21 @@ acid breaks
 acid house
 acid jazz
 acid rock
+acid techno
+acid trance
+acousmatic music
 acoustic music
 acousticana
+adult contemporary
 adult contemporary music
 african
+african blues
+african heavy metal
+african hip hop
 african popular music
 african rumba
 afrobeat
+aggrotech
 aleatoric music
 alternative
 alternative country
@@ -24,10 +33,14 @@ alternative hip hop
 alternative metal
 alternative rock
 ambient
+ambient dub
 ambient house
 ambient music
+ambient techno
+american folk revival
 americana
 anarcho punk
+anison
 anti-folk
 apala
 ape haters
@@ -40,18 +53,24 @@ ars nova
 art punk
 art rock
 ashiq
+asian
 asian american jazz
+asian underground
+atlanta hip hop
 australian country music
 australian hip hop
 australian pub rock
+austrian hip hop
 austropop
 avant-garde
+avant-garde hip hop
 avant-garde jazz
 avant-garde metal
 avant-garde music
 axé
 bac-bal
 bachata
+background music
 baggy
 baila
 baile funk
@@ -64,11 +83,13 @@ bakou
 bakshy
 bal-musette
 balakadri
+balearic beat
 balinese gamelan
 balkan pop
 ballad
 ballata
 ballet
+baltimore club
 bamboo band
 bambuco
 banda
@@ -80,12 +101,14 @@ baroque
 baroque music
 baroque pop
 bass music
+bassline
 batcave
 batucada
 batuco
 batá-rumba
 beach music
 beat
+beat music
 beatboxing
 beautiful music
 bebop
@@ -93,12 +116,14 @@ beiguan
 bel canto
 bend-skin
 benga
+berlin school
 berlin school of electronic music
 bhajan
 bhangra
 bhangra-wine
 bhangragga
 bhangramuffin
+bhojpuri
 big band
 big band music
 big beat
@@ -114,22 +139,36 @@ blue-eyed soul
 bluegrass
 blues
 blues ballad
+blues country
 blues rock
+blues shouter
+bolero
+bongo flava
 boogie
 boogie woogie
 boogie-woogie
 bossa nova
+bounce music
+bouncy house
+bouncy techno
 brass band
+brazilian
 brazilian funk
 brazilian jazz
+brazilian rock
 breakbeat
 breakbeat hardcore
 breakcore
 breaks
+breakstep
+brega
 breton music
+brick city club
 brill building pop
 britfunk
 british blues
+british dance band
+british folk revival
 british invasion
 britpop
 broken beat
@@ -144,6 +183,7 @@ bunraku
 burger-highlife
 burgundian school
 byzantine chant
+c-pop
 ca din tulnic
 ca pe lunca
 ca trù
@@ -153,6 +193,8 @@ cadence rampa
 cadence-lypso
 café-aman
 cai luong
+cajun
+cajun fiddle tunes
 cajun music
 cakewalk
 calenda
@@ -162,6 +204,7 @@ calypso
 calypso jazz
 calypso-style baila
 campursari
+canadian blues
 canatronic
 canción de autor
 candombe
@@ -188,6 +231,7 @@ caracoles
 carceleras
 cardas
 cardiowave
+caribbean and latin american
 carimbó
 cariso
 carnatic music
@@ -203,6 +247,7 @@ cello rock
 celtic
 celtic fusion
 celtic metal
+celtic music
 celtic punk
 celtic reggae
 celtic rock
@@ -217,6 +262,7 @@ champeta
 changuí
 chanson
 chant
+chap hop
 charanga
 charanga-vallenata
 charikawi
@@ -224,6 +270,7 @@ chastushki
 chau van
 chemical breaks
 chicago blues
+chicago hip hop
 chicago house
 chicago soul
 chicano rap
@@ -242,18 +289,21 @@ chiptune
 cho-kantrum
 chongak
 chopera
+chopped and screwed
 chorinho
 choro
 chouval bwa
 chowtal
 christian alternative
 christian black metal
+christian country music
 christian electronic music
 christian hardcore
 christian hip hop
 christian industrial
 christian metal
 christian music
+christian pop
 christian punk
 christian r&b
 christian rock
@@ -275,7 +325,9 @@ classic
 classic country
 classic female blues
 classic rock
+classic trance
 classical
+classical crossover
 classical music
 classical music era
 clicks n cuts
@@ -284,29 +336,37 @@ club music
 cocobale
 coimbra fado
 coladeira
+coldwave
 colombianas
 combined rhythm
 comedy
+comedy music
 comedy rap
 comedy rock
 comic opera
 comparsa
+compas
 compas direct
 compas meringue
+computer music
 concert overture
 concerto
 concerto grosso
 congo
 conjunto
+conscious hip hop
 contemporary christian
 contemporary christian music
 contemporary classical
+contemporary folk
 contemporary r&b
+continental jazz
 contonbley
 contradanza
 cool jazz
 corrido
 corsican polyphonic song
+cosmic disco
 cothoza mfana
 country
 country blues
@@ -314,13 +374,17 @@ country gospel
 country music
 country pop
 country r&b
+country rap
 country rock
+country soul
 country-rap
 countrypolitan
 couple de sonneurs
 coupé-décalé
+cowboy/western music
 cowpunk
 cretan music
+criolla
 crossover jazz
 crossover music
 crossover thrash
@@ -329,14 +393,18 @@ crunk
 crunk&b
 crunkcore
 crust punk
+crustgrind
 csárdás
 cuarteto
 cuban rumba
+cubop
 cuddlecore
 cueca
 cumbia
+cumbia rap
 cumbia villera
 cybergrind
+d-beat
 dabka
 dadra
 daina
@@ -349,13 +417,17 @@ dancehall
 dangdut
 danger music
 dansband
+dansband music
 danza
 danzón
 dark ambient
 dark cabaret
+dark electro
+dark psytrance
 dark wave
 dark pop
 darkcore
+darkside jungle
 darkstep
 de ascultat la servici
 de codru
@@ -378,7 +450,13 @@ dementia
 desert rock
 desi
 detroit blues
+detroit hip hop
 detroit techno
+deutschpunk
+dream house
+dream trance
+drumstep
+dub music
 dub techno
 dhamar
 dhimotiká
@@ -413,6 +491,7 @@ doomcore
 downtempo
 drag
 dream pop
+drill and bass
 drone doom
 drone metal
 drone music
@@ -423,35 +502,46 @@ dub
 dub house
 dubanguthu
 dubstep
+dubstyle
 dubtronica
 dunedin sound
 dunun
+dutch house
 dutch jazz
 décima
 early music
+east asian
 east coast blues
 east coast hip hop
 easy listening
+egyptian
 electric blues
 electric folk
 electro
 electro backbeat
 electro hop
 electro house
+electro music
 electro punk
+electro-grime
 electro-industrial
 electro-swing
+electroacoustic
+electroacoustic improvisation
 electroclash
 electrofunk
 electronic
 electronic art music
 electronic body music
 electronic dance
+electronic dance music
 electronic luk thung
 electronic music
 electronic rock
 electronica
+electronicore
 electropop
+electropunk
 elevator music
 emo
 emo pop
@@ -464,10 +554,13 @@ epic metal
 eremwu eu
 ethereal pop
 ethereal wave
+ethnic electronica
+ethno jazz
 euro
 euro disco
 eurobeat
 eurodance
+european free jazz
 europop
 eurotrance
 eurourban
@@ -481,9 +574,13 @@ ezengileer
 fado
 falak
 fandango
+fann at-tanbura
 farruca
+field recording
 fife and drum blues
+fijiri
 filk
+filk music
 film score
 filmi
 filmi-ghazal
@@ -491,27 +588,36 @@ finger-style
 fjatpangarri
 flamenco
 flamenco rumba
+florida breaks
 flower power
 foaie verde
 fofa
+folk
 folk hop
 folk metal
 folk music
 folk pop
 folk punk
 folk rock
+folklore argentino
 folktronica
 footwork
 forró
 franco-country
+freak folk
 freak-folk
 freakbeat
+free funk
 free improvisation
 free jazz
 free music
+free tekno
 freestyle
 freestyle house
+freestyle music
+freestyle rap
 freetekno
+french house
 french pop
 frenchcore
 frevo
@@ -524,12 +630,16 @@ funaná
 funeral doom
 funk
 funk / soul
+funk carioca
 funk metal
 funk rock
 funkcore
+funky
 funky house
 furniture music
 fusion jazz
+future jazz
+futurepop
 g-funk
 gaana
 gabba
@@ -540,6 +650,7 @@ gaita
 galant
 gamad
 gambang kromong
+game boy music
 gamelan
 gamelan angklung
 gamelan bang
@@ -556,13 +667,16 @@ gammeldans
 gandrung
 gangsta rap
 gar
+garage punk
 garage rock
 garrotin
 gavotte
 gelugpa chanting
 gender wayang
 gending
+genge
 german folk music
+german hip hop
 gharbi
 gharnati
 ghazal
@@ -574,14 +688,17 @@ glam metal
 glam punk
 glam rock
 glitch
+glitch hop
 gnawa
 go-go
 goa
 goa trance
+golden age hip hop
 gong-chime music
 goombay
 goregrind
 goshu ondo
+gospel blues
 gospel music
 gothic metal
 gothic rock
@@ -599,6 +716,7 @@ guajira
 guasca
 guitarra baiana
 guitarradas
+gulf and western
 gumbe
 gunchei
 gunka
@@ -612,6 +730,7 @@ gyu ke
 habanera
 hajnali
 hakka
+halftime
 halling
 hambo
 hands up
@@ -621,12 +740,16 @@ haqibah
 hard
 hard bop
 hard house
+hard nrg
 hard rock
 hard trance
+hardbag
+hardcore
 hardcore hip hop
 hardcore metal
 hardcore punk
 hardcore techno
+hardstep
 hardstyle
 harepa
 harmonica blues
@@ -635,11 +758,13 @@ heart attack
 heartland rock
 heavy beat
 heavy metal
+hellbilly music
 hesher
 hi-nrg
 highlands
 highlife
 highlife fusion
+hill country blues
 hillybilly music
 hindustani classical music
 hip hop
@@ -649,6 +774,8 @@ hip house
 hiplife
 hiragasy
 hiva usu
+hokum
+hokum blues
 hong kong and cantonese pop
 hong kong english pop
 honky tonk
@@ -660,6 +787,7 @@ horrorcore
 horrorcore rap
 house
 house music
+houston hip hop
 hua'er
 huasteco
 huayno
@@ -697,13 +825,18 @@ indonesian pop
 indoyíftika
 industrial
 industrial death metal
+industrial folk
 industrial hip hop
 industrial metal
 industrial musical
 industrial rock
 industrial techno
+instrumental country
+instrumental hip hop
+instrumental jazz
 instrumental rock
 intelligent dance music
+intelligent drum and bass
 international latin
 inuit music
 iranian pop
@@ -713,6 +846,7 @@ iscathamiya
 isicathamiya
 isikhwela jo
 island
+isolationism
 isolationist
 italo dance
 italo disco
@@ -731,6 +865,7 @@ jamana kura
 jamrieng samai
 jangle pop
 japanese pop
+japanoise
 jarana
 jariang
 jarochos
@@ -740,10 +875,12 @@ jazz blues
 jazz fusion
 jazz metal
 jazz rap
+jazz rock
 jazz-funk
 jazz-rock
 jegog
 jenkka
+jerkin'
 jesus music
 jibaro
 jig
@@ -767,6 +904,7 @@ juke
 juke/footwork
 juke joint blues
 jump blues
+jump-up
 jumpstyle
 jungle
 junkanoo
@@ -774,6 +912,7 @@ juré
 jùjú
 k-pop
 kaba
+kabarett
 kabuki
 kachāshī
 kadans
@@ -786,8 +925,10 @@ kalinda
 kamba pop
 kan ha diskan
 kansas city blues
+kansas city jazz
 kantrum
 kantádhes
+kapuka
 kargyraa
 karma
 kaseko
@@ -800,6 +941,7 @@ kecak
 kecapi suling
 kertok
 khaleeji
+khaliji
 khap
 khelimaski djili
 khene
@@ -808,7 +950,9 @@ khorovodi
 khplam wai
 khrung sai
 khyal
+kids music
 kilapanda
+kinderlieder
 kinko
 kirtan
 kiwi rock
@@ -850,14 +994,20 @@ käng
 kélé
 kĩkũyũ pop
 la la
+lambada
+laptronica
 latin american
+latin ballad
+latin house
 latin jazz
 latin pop
 latin rap
+lavani
 lavway
 laïko
 laïkó
 le leagan
+leftfield
 legényes
 lelio
 letkajenkka
@@ -870,6 +1020,10 @@ likanos
 liquid drum&bass
 liquid funk
 liquindi
+live coding
+live electronics
+livetronica
+liwa
 llanera
 llanto
 lo-fi
@@ -880,14 +1034,18 @@ louisiana blues
 louisiana swamp pop
 lounge music
 lovers rock
+low bap
 lowercase
 lubbock sound
 lucknavi thumri
 luhya omutibo
 luk grung
+luk krung
+luk thung
 lullaby
 lundu
 lundum
+lyrical hip hop
 m-base
 madchester
 madrigal
@@ -896,6 +1054,7 @@ maglaal
 magnificat
 mahori
 mainstream jazz
+makina
 makossa
 makossa-soukous
 malagueñas
@@ -908,6 +1067,7 @@ mambo
 manaschi
 mandarin pop
 manding swing
+mandopop
 mango
 mangue bit
 mangulina
@@ -959,6 +1119,7 @@ mento
 merengue
 merengue típico moderno
 merengue-bomba
+merenrap
 meringue
 merseybeat
 metal
@@ -979,6 +1140,7 @@ mineras
 mini compas
 mini-jazz
 minimal
+minimal house
 minimal techno
 minimalist music
 minimalist trance
@@ -995,11 +1157,14 @@ modinha
 mohabelo
 montuno
 monumental dance
+moombahton
 mor lam
 mor lam sing
+morlam
 morna
 motorpop
 motown
+motswako
 mozambique
 mpb
 mugam
@@ -1022,8 +1187,10 @@ música de la interior
 música llanera
 música nordestina
 música popular brasileira
+música sertaneja
 música tropical
 nagauta
+nagoya kei
 nakasi
 nangma
 nanguan
@@ -1037,10 +1204,12 @@ national socialist black metal
 naturalismo
 nederpop
 neo soul
+neo-bop jazz
 neo-classical metal
 neo-medieval
 neo-prog
 neo-psychedelia
+neo-swing
 neoclassical
 neoclassical metal
 neoclassical music
@@ -1049,16 +1218,19 @@ neotraditional country
 nerdcore
 neue deutsche härte
 neue deutsche welle
+neurofunk
 new age music
 new beat
 new instrumental
 new jack swing
+new jersey hip hop
 new orleans blues
 new orleans jazz
 new pop
 new prog
 new rave
 new romantic
+new romanticism
 new school hip hop
 new taiwanese song
 new wave
@@ -1067,6 +1239,7 @@ new wave of new wave
 new weird america
 new york blues
 new york house
+new-age music
 newgrass
 nganja
 nightcore
@@ -1077,6 +1250,7 @@ noh
 noise
 noise pop
 noise rock
+noisegrind
 nongak
 norae undong
 nordic folk dance music
@@ -1085,6 +1259,7 @@ nortec
 norteño
 northern soul
 nota
+novelty ragtime
 nu disco
 nu jazz
 nu metal
@@ -1104,16 +1279,20 @@ oldies
 olonkho
 oltului
 ondo
+onkyokei
 opera
 operatic pop
 oratorio
 orchestra
 orchestral
+orchestral jazz
+orchestral uplifting
 organ trio
 organic ambient
 organum
 orgel
 oriental metal
+other latin
 ottava rima
 outlaw country
 outsider music
@@ -1132,6 +1311,7 @@ pansori
 paranda
 parang
 parody
+parody music
 parranda
 partido alto
 pasillo
@@ -1168,9 +1348,11 @@ pop punk
 pop rap
 pop rock
 pop sunda
+popera
 pornocore
 porro
 post disco
+post-bop
 post-britpop
 post-disco
 post-grunge
@@ -1179,6 +1361,7 @@ post-industrial
 post-metal
 post-minimalism
 post-punk
+post-punk revival
 post-rock
 post-romanticism
 pow-wow
@@ -1190,20 +1373,26 @@ powerviolence
 ppongtchak
 praise song
 program symphony
+progressive
 progressive bluegrass
+progressive breaks
 progressive country
 progressive death metal
+progressive drum & bass
 progressive electronic
 progressive electronic music
 progressive folk
 progressive folk music
 progressive house
+progressive house/trance
 progressive metal
 progressive power metal
 progressive rock
+progressive techno
 progressive trance
 progressive thrash metal
 protopunk
+psybreaks
 psych folk
 psychedelic folk
 psychedelic music
@@ -1211,6 +1400,8 @@ psychedelic pop
 psychedelic rock
 psychedelic soul
 psychobilly
+psychobilly/punkabilly
+psyprog
 psytrance
 punk blues
 punk cabaret
@@ -1229,8 +1420,11 @@ rada
 raga
 raga rock
 ragga
+ragga hip hop
 ragga jungle
+raggacore
 raggamuffin
+ragini
 ragtime
 rai
 rake-and-scrape
@@ -1239,14 +1433,18 @@ ramvong
 ranchera
 rap
 rap metal
+rap opera
 rap rock
 rapcore
 rara
 rare groove
+rasin
 rasiya
 rave
+rave music
 raw rock
 raï
+reactionary bluegrass
 rebetiko
 red dirt
 reel
@@ -1256,6 +1454,7 @@ reggae bultrón
 reggae en español
 reggae fusion
 reggae highlife
+reggae-pop
 reggaefusion
 reggaeton
 rekilaulu
@@ -1272,6 +1471,7 @@ riot grrrl
 rock
 rock and roll
 rock en español
+rock in opposition
 rock opera
 rockabilly
 rocksteady
@@ -1298,10 +1498,12 @@ salsa erotica
 salsa romantica
 saltarello
 samba
+samba rock
 samba-canção
 samba-reggae
 samba-rock
 sambai
+sambass
 sanjo
 sato kagura
 sawt
@@ -1316,12 +1518,14 @@ scrumpy and western
 sea shanty
 sean nós
 second viennese school
+sega
 sega music
 seggae
 seis
 semba
 sephardic music
 serialism
+sertanejo
 set dance
 sevdalinka
 sevillana
@@ -1350,16 +1554,19 @@ situational
 ska
 ska jazz
 ska punk
+ska-core
 skacore
 skald
 skate punk
 skiffle
+skweee
 slack-key guitar
 slide
 slowcore
 sludge metal
 slängpolska
 smooth jazz
+snap music
 soca
 soft rock
 son
@@ -1374,6 +1581,10 @@ soul
 soul blues
 soul jazz
 soul music
+sound art
+soundscape composition
+soundtrack
+south and southeast asian
 southern gospel
 southern harmony
 southern hip hop
@@ -1381,31 +1592,42 @@ southern metal
 southern rock
 southern soul
 space age pop
+space disco
+space house
 space music
 space rock
+spanish reggae
 spectralism
 speed garage
 speed metal
 speedcore
 spirituals
+spoken word
 spouge
 sprechgesang
 square dance
 squee
 st. louis blues
+st. louis hip hop
 stand-up
 steelband
 stoner metal
 stoner rock
 straight edge
+straight-ahead jazz
 strathspeys
+street punk
 stride
+stride jazz
 string
 string quartet
 sufi music
+sufi rock
 suite
+sung poetry
 sunshine pop
 suomirock
+suomisaundi
 super eurobeat
 surf ballad
 surf instrumental
@@ -1416,6 +1638,7 @@ swamp blues
 swamp pop
 swamp rock
 swing
+swing house
 swing music
 swingbeat
 sygyt
@@ -1441,6 +1664,7 @@ tamburitza
 tamil christian keerthanai
 tango
 tanguk
+tape music
 tappa
 tarana
 tarantella
@@ -1451,37 +1675,48 @@ tech trance
 technical death metal
 technical metal
 techno
+techno-dnb
+techno-folk
 technoid
 technopop
 techstep
 techtonik
+tecno brega
+tecnobrega
 teen pop
 tejano
 tejano music
 tekno
 tembang sunda
+terrorcore
 teutonic thrash metal
 texas blues
+texas country
 thai pop
 thillana
+third stream
 thrash metal
 thrashcore
 thumri
 tibetan pop
 tiento
+timba
 timbila
 tin pan alley
 tinga
 tinku
 toeshey
 togaku
+toytown techno
 trad
 trad jazz
 traditional bluegrass
+traditional country music
 traditional heavy metal
 traditional pop music
 trallalero
 trance
+trap
 tribal house
 trikitixa
 trip hop
@@ -1492,28 +1727,37 @@ tropipop
 truck-driving country
 tumba
 turbo-folk
+turbofolk
 turkish music
 turkish pop
 turntablism
 tuvan throat-singing
 twee pop
+twin cities hip hop
 twist
 two tone
+twoubadou
 táncház
 uk garage
+uk hard house
+uk hardcore
 uk pub rock
 unblack metal
+underground hip hop
 underground music
 uplifting
 uplifting trance
 urban cowboy
 urban folk
 urban jazz
+urban pasifika
+us garage
 vallenato
 vaudeville
 venezuela
 verbunkos
 verismo
+video game music
 viking metal
 villanella
 virelai
@@ -1524,6 +1768,7 @@ vocal
 vocal house
 vocal jazz
 vocal music
+vocal trance
 volksmusik
 waila
 waltz
@@ -1532,6 +1777,8 @@ warabe uta
 wassoulou
 weld
 were music
+west coast blues
+west coast gypsy jazz
 west coast hip hop
 west coast jazz
 western
@@ -1544,6 +1791,7 @@ wong shadow
 wonky pop
 wood
 work song
+world dub
 world fusion
 world fusion music
 world music
@@ -1552,6 +1800,7 @@ xhosa music
 xoomii
 yo-pop
 yodeling
+yorkshire bleeps and bass
 yukar
 yé-yé
 zajal
@@ -1563,6 +1812,7 @@ ziglibithy
 zouglou
 zouk
 zouk chouv
+zouk-lambada
 zouklove
 zulu music
 zydeco
