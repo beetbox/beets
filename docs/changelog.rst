@@ -9,9 +9,11 @@ below!
 Unreleased
 ----------
 
-..
-    New features
-    ~~~~~~~~~~~~
+New features
+~~~~~~~~~~~~
+
+- :doc:`plugins/fromfilename`: Guess folder fields, add custom patterns, and
+  parse vinyl indices. :bug:`1554` :bug:`1400` :bug:`541`
 
 ..
     Bug fixes
