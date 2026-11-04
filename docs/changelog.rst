@@ -19,9 +19,9 @@ New features
 - :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
   between auto (following the OS preference), light and dark, and remembers the
   choice in the browser.
-- :doc:`plugins/subsonicupdate`: Add ``set-favorite`` command which marks beets
-  query results as favourites on Subsonic API compatible servers, such as
-  Navidrome.
+- :doc:`plugins/subsonicupdate`: Add ``subsonic-set-favorite`` command which
+  marks beets query results as favourites on Subsonic API compatible servers,
+  such as Navidrome.
 
 Bug fixes
 ~~~~~~~~~
