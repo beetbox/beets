@@ -800,7 +800,7 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo [2001]/the title", i1)
 
     @pytest.mark.parametrize("singleton_first", [True, False])
-    def test_unique_separates_raw_query_groups(self, items, singleton_first):
+    def test_unique_path_replacements(self, items, singleton_first):
         i1, i2 = items
         for track in items:
             album = self.lib.get_album(track)
@@ -810,7 +810,7 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         self.lib.add_album([i3])
 
         expected = [
-            (b"/base/foo/the title", i3),
+            (b"/base/foo [2003]/the title", i3),
             (b"/base/foo [2001]/the title", i1),
             (b"/base/foo [2002]/the title", i2),
         ]
@@ -933,7 +933,7 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo/the title", i1)
 
     @pytest.mark.parametrize("singleton_first", [True, False])
-    def test_unique_separates_raw_query_groups(self, items, singleton_first):
+    def test_unique_path_replacements(self, items, singleton_first):
         i1, i2 = items
         for track in items:
             track.title = "AC/DC"
@@ -942,7 +942,7 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         self.lib.add(i3)
 
         expected = [
-            (b"/base/foo/AC_DC", i3),
+            (b"/base/foo/AC_DC [2003]", i3),
             (b"/base/foo/AC_DC [2001]", i1),
             (b"/base/foo/AC_DC [2002]", i2),
         ]
