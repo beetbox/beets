@@ -56,6 +56,8 @@ Bug fixes
   these escapes matched the opposite characters.
 - :doc:`plugins/playlist`: Fix playlist queries and automatic updates skipping
   the first track in M3U files that start with a UTF-8 byte order mark (BOM).
+- :doc:`plugins/web`: Fix album responses crashing for albums without cover art
+  when ``include_paths`` is enabled. ``artpath`` is now ``null`` for them.
 
 ..
     For plugin developers
