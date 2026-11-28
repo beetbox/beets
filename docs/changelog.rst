@@ -30,6 +30,8 @@ Bug fixes
   Detach stdin from the controlling terminal when running checker commands, so a
   checker can no longer leave the terminal in a modified state (e.g. with input
   echo disabled) after ``beet bad``. :bug:`6750`
+- :doc:`plugins/web`: Fix album responses crashing for albums without cover art
+  when ``include_paths`` is enabled. ``artpath`` is now ``null`` for them.
 
 ..
     For plugin developers
