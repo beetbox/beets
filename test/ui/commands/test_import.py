@@ -4,20 +4,20 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from beets import config, library
+from beets import library
 from beets.autotag import AlbumInfo, AlbumMatch, Source, TrackInfo, distance
 from beets.exceptions import UserError
 from beets.test import _common
 from beets.test.helper import BeetsTestCase, IOMixin
 from beets.ui.commands.import_ import paths_from_logfile
-from beets.ui.commands.import_.display import ChangeRepresentation, show_change
+from beets.ui.commands.import_.display import AlbumChange, show_change
 from beets.ui.commands.import_.session import summarize_items
 
 
 class ImportTest(BeetsTestCase):
     def test_quiet_timid_disallowed(self):
-        config["import"]["quiet"] = True
-        config["import"]["timid"] = True
+        self.config["import"]["quiet"] = True
+        self.config["import"]["timid"] = True
         with pytest.raises(UserError):
             self.run_command("import")
 
@@ -29,11 +29,13 @@ class ImportTest(BeetsTestCase):
                 "duplicate-replace C:\\music\\Bill Evans\\Trio '65\n"
                 "skip C:\\music\\Michael Jackson\\Bad\n"
                 "skip C:\\music\\Soulwax\\Any Minute Now\n"
+                "skip C:\\music\\Band; The\\Album\\01.mp3; C:\\music\\Band; The\\Album\\02.mp3\n"  # noqa: E501
             )
             expected_paths = [
                 "C:\\music\\Beatles, The\\The Beatles",
                 "C:\\music\\Michael Jackson\\Bad",
                 "C:\\music\\Soulwax\\Any Minute Now",
+                "C:\\music\\Band; The\\Album",
             ]
         else:
             logfile_content = (
@@ -42,11 +44,13 @@ class ImportTest(BeetsTestCase):
                 "duplicate-replace /music/Bill Evans/Trio '65\n"
                 "skip /music/Michael Jackson/Bad\n"
                 "skip /music/Soulwax/Any Minute Now\n"
+                "skip /music/Band; The/Album/01.mp3; /music/Band; The/Album/02.mp3\n"
             )
             expected_paths = [
                 "/music/Beatles, The/The Beatles",
                 "/music/Michael Jackson/Bad",
                 "/music/Soulwax/Any Minute Now",
+                "/music/Band; The/Album",
             ]
 
         logfile = self.temp_path / "logfile.log"
@@ -60,7 +64,7 @@ class ShowChangeTestCase(IOMixin, BeetsTestCase):
     def test_track_title_shows_change_by_default(self):
         item = _common.item(title='Touch Me (Original 12")')
         track_info = TrackInfo(title="Touch Me (original 12')")
-        change = ChangeRepresentation("", "", Mock(info=Mock(mediums=1)))
+        change = AlbumChange(Mock(), Source.from_items([item]))
 
         _, _, changed = change.make_track_titles(item, track_info)
 
@@ -70,7 +74,7 @@ class ShowChangeTestCase(IOMixin, BeetsTestCase):
         self.config["ui"]["import"]["normalize_changes"] = True
         item = _common.item(title='Touch Me (Original 12")')
         track_info = TrackInfo(title="Touch Me (original 12')")
-        change = ChangeRepresentation("", "", Mock(info=Mock(mediums=1)))
+        change = AlbumChange(Mock(), Source.from_items([item]))
 
         _, _, changed = change.make_track_titles(item, track_info)
 
@@ -80,7 +84,9 @@ class ShowChangeTestCase(IOMixin, BeetsTestCase):
         self.config["per_disc_numbering"] = False
         item = _common.item(track=1)
         track_info = TrackInfo(index=19, medium_index=1)
-        change = ChangeRepresentation("", "", Mock(info=Mock(mediums=2)))
+        change = AlbumChange(
+            Mock(info=Mock(mediums=2)), Source.from_items([item])
+        )
 
         _, _, changed = change.make_track_numbers(item, track_info)
 
@@ -91,7 +97,9 @@ class ShowChangeTestCase(IOMixin, BeetsTestCase):
         self.config["ui"]["import"]["normalize_changes"] = True
         item = _common.item(track=1)
         track_info = TrackInfo(index=19, medium_index=1)
-        change = ChangeRepresentation("", "", Mock(info=Mock(mediums=2)))
+        change = AlbumChange(
+            Mock(info=Mock(mediums=2)), Source.from_items([item])
+        )
 
         _, _, changed = change.make_track_numbers(item, track_info)
 
@@ -133,7 +141,7 @@ class ShowChangeTestCase(IOMixin, BeetsTestCase):
         )
         change_dist._penalties = {"album": [0.1], "artist": [0.1]}
         show_change(
-            source, AlbumMatch(change_dist, info, dict(item_info_pairs))
+            AlbumMatch(change_dist, info, dict(item_info_pairs)), source
         )
         return self.io.getoutput()
 

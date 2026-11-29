@@ -7,7 +7,6 @@ import os.path
 import re
 import shutil
 import stat
-import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,7 +15,7 @@ from mediafile import MediaFile, UnreadableFileError
 
 import beets.dbcore.query
 import beets.library
-from beets import config, plugins, util
+from beets import plugins, util
 from beets.library import Album
 from beets.test import _common
 from beets.test._common import item
@@ -25,6 +24,8 @@ from beets.util import as_string, bytestring_path, normpath
 
 # Shortcut to path normalization.
 np = util.normpath
+
+_p = pytest.param
 
 
 class PytestItemHelper(TestHelper):
@@ -52,6 +53,27 @@ class TestBlobTypeCompatibility:
             blob_type = beets.library.BLOB_TYPE
 
         assert blob_type is bytes
+
+
+class TestLibraryDirectory(PytestItemHelper):
+    @pytest.mark.parametrize(
+        "transformation",
+        [
+            _p(lambda p: p, id="Path"),
+            _p(str, id="str"),
+            _p(os.fsencode, id="bytes"),
+        ],
+    )
+    def test_string_directory_supports_path_like(self, transformation):
+        lib = beets.library.Library(
+            self.temp_path / "string-directory.db",
+            transformation(self.lib_path),
+        )
+        try:
+            assert lib.directory == self.lib_path
+            assert lib.contains(self.lib_path / "song.mp3")
+        finally:
+            lib._close()
 
 
 class TestLoad(PytestItemHelper):
@@ -205,17 +227,17 @@ class TestDestination(PytestItemHelper):
         return super().create_temp_dir(**kwargs)
 
     def test_directory_works_with_trailing_slash(self, item_in_db):
-        self.lib.directory = b"one/"
+        self.lib.directory = Path("one/")
         self.lib.path_formats = [("default", "two")]
         assert item_in_db.destination() == np("one/two")
 
     def test_directory_works_without_trailing_slash(self, item_in_db):
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [("default", "two")]
         assert item_in_db.destination() == np("one/two")
 
     def test_destination_substitutes_metadata_values(self, item_in_db):
-        self.lib.directory = b"base"
+        self.lib.directory = Path("base")
         self.lib.path_formats = [("default", "$album/$artist $title")]
         item_in_db.title = "three"
         item_in_db.artist = "two"
@@ -223,19 +245,19 @@ class TestDestination(PytestItemHelper):
         assert item_in_db.destination() == np("base/one/two three")
 
     def test_destination_preserves_extension(self, item_in_db):
-        self.lib.directory = b"base"
+        self.lib.directory = Path("base")
         self.lib.path_formats = [("default", "$title")]
         item_in_db.path = "hey.audioformat"
         assert item_in_db.destination() == np("base/the title.audioformat")
 
     def test_lower_case_extension(self, item_in_db):
-        self.lib.directory = b"base"
+        self.lib.directory = Path("base")
         self.lib.path_formats = [("default", "$title")]
         item_in_db.path = "hey.MP3"
         assert item_in_db.destination() == np("base/the title.mp3")
 
     def test_destination_pads_some_indices(self, item_in_db):
-        self.lib.directory = b"base"
+        self.lib.directory = Path("base")
         self.lib.path_formats = [
             ("default", "$track $tracktotal $disc $disctotal $bpm")
         ]
@@ -247,7 +269,7 @@ class TestDestination(PytestItemHelper):
         assert item_in_db.destination() == np("base/01 02 03 04 5")
 
     def test_destination_pads_date_values(self, item_in_db):
-        self.lib.directory = b"base"
+        self.lib.directory = Path("base")
         self.lib.path_formats = [("default", "$year-$month-$day")]
         item_in_db.year = 1
         item_in_db.month = 2
@@ -313,12 +335,12 @@ class TestDestination(PytestItemHelper):
     def test_default_path_for_non_compilations(self, item_in_db):
         item_in_db.comp = False
         self.lib.add_album([item_in_db])
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [("default", "two"), ("comp:true", "three")]
         assert item_in_db.destination() == np("one/two")
 
     def test_singleton_path(self, item_in_db):
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [
             ("default", "two"),
             ("singleton:true", "four"),
@@ -328,7 +350,7 @@ class TestDestination(PytestItemHelper):
 
     def test_comp_before_singleton_path(self, item_in_db):
         item_in_db.comp = True
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [
             ("default", "two"),
             ("comp:true", "three"),
@@ -339,13 +361,13 @@ class TestDestination(PytestItemHelper):
     def test_comp_path(self, item_in_db):
         item_in_db.comp = True
         self.lib.add_album([item_in_db])
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [("default", "two"), ("comp:true", "three")]
         assert item_in_db.destination() == np("one/three")
 
     def test_multi_value_string_query_path(self, item_in_db):
         item_in_db.genres = ["Classical"]
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [
             ("default", "two"),
             ("genres:=~Classical", "three"),
@@ -354,7 +376,7 @@ class TestDestination(PytestItemHelper):
 
     def test_multi_value_match_query_path(self, item_in_db):
         item_in_db.genres = ["Classical"]
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [
             ("default", "two"),
             ("genres:=Classical", "three"),
@@ -363,7 +385,7 @@ class TestDestination(PytestItemHelper):
 
     def test_multi_value_string_query_path_no_substring_match(self, item_in_db):
         item_in_db.genres = ["Neoclassical"]
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [
             ("default", "two"),
             ("genres:=~Classical", "three"),
@@ -374,7 +396,7 @@ class TestDestination(PytestItemHelper):
         item_in_db.comp = True
         self.lib.add_album([item_in_db])
         item_in_db.albumtype = "sometype"
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [
             ("default", "two"),
             ("albumtype:sometype", "four"),
@@ -386,7 +408,7 @@ class TestDestination(PytestItemHelper):
         item_in_db.comp = True
         self.lib.add_album([item_in_db])
         item_in_db.albumtype = "sometype"
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [
             ("default", "two"),
             ("albumtype:anothertype", "four"),
@@ -466,15 +488,15 @@ class TestDestination(PytestItemHelper):
             dest = item_in_db.destination(relative_to_libdir=True)
         assert as_string(dest) == "foo.caf\xe9"
 
-    def test_asciify_character_expanding_to_slash(self, item_in_db):
+    def test_asciify_character_expanding_to_slash(self, item_in_db, config):
         config["asciify_paths"] = True
-        self.lib.directory = b"lib"
+        self.lib.directory = Path("lib")
         self.lib.path_formats = [("default", "$title")]
         item_in_db.title = "ab\xa2\xbdd"
         assert item_in_db.destination() == np("lib/abC_ 1_2d")
 
     def test_destination_with_replacements(self, item_in_db):
-        self.lib.directory = b"base"
+        self.lib.directory = Path("base")
         self.lib.replacements = [(re.compile(r"a"), "e")]
         self.lib.path_formats = [("default", "$album/$title")]
         item_in_db.title = "foo"
@@ -488,17 +510,24 @@ class TestDestination(PytestItemHelper):
         # combined with custom replacements that lack the default
         # separator rule must not produce an absolute path that escapes
         # the base directory.
-        self.lib.directory = b"base"
+        self.lib.directory = Path("base")
         self.lib.replacements = [(re.compile(r"a"), "e")]
         self.lib.path_formats = [("default", "$album/$title")]
         item_in_db.album = ""
         item_in_db.title = "three"
         assert item_in_db.destination() == np("base/three")
 
-    @unittest.skip("unimplemented: #359")
-    def test_destination_with_empty_component(self, item_in_db):
+    def test_destination_with_empty_leading_component(self, item_in_db):
+        self.config["empty_component_replace"] = "_"
         self.lib.directory = b"base"
-        self.lib.replacements = [(re.compile(r"^$"), "_")]
+        self.lib.path_formats = [("default", "$album/$title")]
+        item_in_db.album = ""
+        item_in_db.title = "three"
+        assert item_in_db.destination() == np("base/_/three")
+
+    def test_destination_with_empty_component(self, item_in_db):
+        self.config["empty_component_replace"] = "_"
+        self.lib.directory = Path("base")
         self.lib.path_formats = [("default", "$album/$artist/$title")]
         item_in_db.title = "three"
         item_in_db.artist = ""
@@ -506,10 +535,9 @@ class TestDestination(PytestItemHelper):
         item_in_db.album = "one"
         assert item_in_db.destination() == np("base/one/_/three")
 
-    @unittest.skip("unimplemented: #359")
     def test_destination_with_empty_final_component(self, item_in_db):
-        self.lib.directory = b"base"
-        self.lib.replacements = [(re.compile(r"^$"), "_")]
+        self.config["empty_component_replace"] = "_"
+        self.lib.directory = Path("base")
         self.lib.path_formats = [("default", "$album/$title")]
         item_in_db.title = ""
         item_in_db.album = "one"
@@ -517,7 +545,7 @@ class TestDestination(PytestItemHelper):
         assert item_in_db.destination() == np("base/one/_.mp3")
 
     def test_album_field_query(self, item_in_db):
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [("default", "two"), ("flex:foo", "three")]
         album = self.lib.add_album([item_in_db])
         assert item_in_db.destination() == np("one/two")
@@ -526,7 +554,7 @@ class TestDestination(PytestItemHelper):
         assert item_in_db.destination() == np("one/three")
 
     def test_album_field_in_template(self, item_in_db):
-        self.lib.directory = b"one"
+        self.lib.directory = Path("one")
         self.lib.path_formats = [("default", "$flex/two")]
         album = self.lib.add_album([item_in_db])
         album["flex"] = "foo"
@@ -556,13 +584,13 @@ class TestItemFormattedMapping(PytestItemHelper):
         album = self.lib.add_album([item_in_db])
         album["artist"] = "foo"
         album.store()
-        assert "foo" != item_in_db.formatted().get("artist")
+        assert item_in_db.formatted().get("artist") != "foo"
 
     def test_album_flex_field(self, item_in_db):
         album = self.lib.add_album([item_in_db])
         album["flex"] = "foo"
         album.store()
-        assert "foo" == item_in_db.formatted().get("flex")
+        assert item_in_db.formatted().get("flex") == "foo"
 
     def test_album_field_overrides_item_field_for_path(self, item_in_db):
         # Make the album inconsistent with the item.
@@ -617,7 +645,7 @@ class PathFormattingMixin:
 class TestDestinationFunction(TestHelper, PathFormattingMixin):
     @pytest.fixture(autouse=True)
     def item(self, setup):
-        self.lib.directory = b"/base"
+        self.lib.directory = Path("/base")
         self.lib.path_formats = [("default", "path")]
         return item(self.lib)
 
@@ -725,7 +753,7 @@ class TestDestinationFunction(TestHelper, PathFormattingMixin):
 class TestDisambiguation(TestHelper, PathFormattingMixin):
     @pytest.fixture(autouse=True)
     def items(self, setup):
-        self.lib.directory = b"/base"
+        self.lib.directory = Path("/base")
         self.lib.path_formats = [("default", "path")]
 
         i1 = item()
@@ -758,6 +786,49 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         album2.store()
 
         self._assert_dest(b"/base/foo/the title", i1)
+
+    def test_adding_album_invalidates_memoized_result(self, items):
+        i1, i2 = items
+        album2 = self.lib.get_album(i2)
+        album2.album = "different album"
+        album2.store()
+        self._assert_dest(b"/base/foo/the title", i1)
+
+        i3 = item(year=2003)
+        self.lib.add_album([i3])
+
+        self._assert_dest(b"/base/foo [2001]/the title", i1)
+
+    @pytest.mark.parametrize("singleton_first", [True, False])
+    def test_unique_separates_raw_query_groups(self, items, singleton_first):
+        i1, i2 = items
+        for track in items:
+            album = self.lib.get_album(track)
+            album.album = "AC/DC"
+            album.store()
+        i3 = item(album="AC_DC", year=2003)
+        self.lib.add_album([i3])
+
+        expected = [
+            (b"/base/foo/the title", i3),
+            (b"/base/foo [2001]/the title", i1),
+            (b"/base/foo [2002]/the title", i2),
+        ]
+        for path, track in expected if singleton_first else reversed(expected):
+            self._assert_dest(path, track)
+
+    @pytest.mark.parametrize("inherit", [True, False])
+    def test_store_invalidates_uniqueness(self, items, inherit):
+        i1, i2 = items
+        album2 = self.lib.get_album(i2)
+        album2.album = "Different"
+        album2.store()
+        self._assert_dest(b"/base/foo/the title", i1)
+
+        album2.album = i1.album
+        album2.store(inherit=inherit)
+        self._assert_dest(b"/base/foo [2001]/the title", i1)
+        self._assert_dest(b"/base/foo [2002]/the title", i2)
 
     def test_use_fallback_numbers_when_identical(self, items):
         i1, i2 = items
@@ -805,6 +876,14 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         self._setf("foo%aunique{albumartist album,year,}/$title")
         self._assert_dest(b"/base/foo 2001/the title", i1)
 
+    def test_unique_memoizes_brackets_independently(self, items):
+        i1, _i2 = items
+        self._setf(
+            "foo%aunique{albumartist album,year,()}"
+            "%aunique{albumartist album,year,[]}/$title"
+        )
+        self._assert_dest(b"/base/foo (2001) [2001]/the title", i1)
+
     def test_key_flexible_attribute(self, items):
         i1, i2 = items
         album1 = self.lib.get_album(i1)
@@ -820,7 +899,7 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
 class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
     @pytest.fixture(autouse=True)
     def items(self, setup):
-        self.lib.directory = b"/base"
+        self.lib.directory = Path("/base")
         self.lib.path_formats = [("default", "path")]
 
         i1 = item()
@@ -853,10 +932,58 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
 
         self._assert_dest(b"/base/foo/the title", i1)
 
+    @pytest.mark.parametrize("singleton_first", [True, False])
+    def test_unique_separates_raw_query_groups(self, items, singleton_first):
+        i1, i2 = items
+        for track in items:
+            track.title = "AC/DC"
+            track.store()
+        i3 = item(title="AC_DC", year=2003)
+        self.lib.add(i3)
+
+        expected = [
+            (b"/base/foo/AC_DC", i3),
+            (b"/base/foo/AC_DC [2001]", i1),
+            (b"/base/foo/AC_DC [2002]", i2),
+        ]
+        for path, track in expected if singleton_first else reversed(expected):
+            self._assert_dest(path, track)
+
+    def test_unique_separates_identically_formatted_query_values(
+        self, items, config
+    ):
+        i1, i2 = items
+        config["format_raw_length"] = False
+        for track in items:
+            track.length = 60.1
+            track.store()
+        i3 = item(length=60.2, year=2003)
+        self.lib.add(i3)
+        assert i1.formatted().get("length") == i3.formatted().get("length")
+        self._setf("foo/$title%sunique{length,year}")
+
+        self._assert_dest(b"/base/foo/the title", i3)
+        self._assert_dest(b"/base/foo/the title [2001]", i1)
+        self._assert_dest(b"/base/foo/the title [2002]", i2)
+
+    def test_store_invalidates_disambiguator(self, items):
+        i1, i2 = items
+        self._assert_dest(b"/base/foo/the title [2001]", i1)
+        i2.year = i1.year
+        i2.store()
+        self._assert_dest(b"/base/foo/the title [%d]" % i1.id, i1)
+        self._assert_dest(b"/base/foo/the title [%d]" % i2.id, i2)
+
     def test_sunique_does_not_match_album(self, items):
         i1, i2 = items
         self.lib.add_album([i2])
         self._assert_dest(b"/base/foo/the title", i1)
+
+    def test_sunique_skips_config_for_album_item(self, items, config):
+        _i1, i2 = items
+        self.lib.add_album([i2])
+        config["sunique"]["bracket"] = 5
+        self._assert_dest(b"/base/foo/the title", i2)
 
     def test_sunique_use_fallback_numbers_when_identical(self, items):
         i1, i2 = items
@@ -909,7 +1036,224 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo/the title", i1)
 
 
-class TestPluginDestination(TestHelper):
+class TestTrackDisambiguation(TestHelper, PathFormattingMixin):
+    @pytest.fixture(autouse=True)
+    def items(self, setup):
+        self.lib.directory = Path("/base")
+        self.lib.path_formats = [("default", "path")]
+
+        i1 = item(title="Common Title", track=7, disc=1, artist="Some Artist")
+        i2 = item(title="Common Title", track=11, disc=1, artist="Some Artist")
+        self.lib.add_album([i1, i2])
+        self.lib._connection().commit()
+
+        self._setf("$title%tunique{title,track}")
+        return i1, i2
+
+    def test_expands_to_disambiguating_track(self, items):
+        i1, i2 = items
+        self._assert_dest(b"/base/Common Title [07]", i1)
+        self._assert_dest(b"/base/Common Title [11]", i2)
+
+    def test_with_default_arguments_uses_disc(self, items):
+        i1, i2 = items
+        i2.disc = 2
+        i2.store()
+        self._setf("$title%tunique{}")
+        self._assert_dest(b"/base/Common Title [01]", i1)
+        self._assert_dest(b"/base/Common Title [02]", i2)
+
+    def test_expands_to_nothing_for_unique_titles(self, items):
+        i1, i2 = items
+        i2.title = "Different"
+        i2.store()
+
+        self._assert_dest(b"/base/Common Title", i1)
+
+    def test_does_not_match_singletons(self, items):
+        i1, _i2 = items
+        i3 = item()
+        i3.title = "Common Title"
+        self.lib.add(i3)
+
+        # i1 still needs disambiguation from i2 in the same album
+        self._assert_dest(b"/base/Common Title [07]", i1)
+        # Singleton should NOT get track disambiguation
+        self._assert_dest(b"/base/Common Title", i3)
+
+    def test_does_not_match_cross_album(self, items):
+        i1, _i2 = items
+        i3 = item()
+        i3.title = "Common Title"
+        i3.track = 7
+        self.lib.add_album([i3])
+
+        # i1 still needs disambiguation from i2 in the same album
+        self._assert_dest(b"/base/Common Title [07]", i1)
+        # Other album's tracks should NOT be matched
+        self._assert_dest(b"/base/Common Title", i3)
+
+    def test_use_fallback_numbers_when_identical(self, items):
+        i1, i2 = items
+        i2.track = i1.track
+        i2.disc = i1.disc
+        i2.artist = i1.artist
+        i2.store()
+
+        self._assert_dest(b"/base/Common Title [%d]" % i1.id, i1)
+        self._assert_dest(b"/base/Common Title [%d]" % i2.id, i2)
+
+    @pytest.mark.parametrize("disambiguators", ["track disc", "disc"])
+    def test_expands_to_disambiguating_disc(self, items, disambiguators):
+        i1, i2 = items
+        i2.track = i1.track
+        i2.disc = 2
+        i2.store()
+
+        self._setf(f"$title%tunique{{title,{disambiguators}}}")
+        self._assert_dest(b"/base/Common Title [01]", i1)
+        self._assert_dest(b"/base/Common Title [02]", i2)
+
+    def test_change_brackets(self, items):
+        i1, _i2 = items
+        self._setf("$title%tunique{title,track,()}")
+        self._assert_dest(b"/base/Common Title (07)", i1)
+
+    def test_remove_brackets(self, items):
+        i1, _i2 = items
+        self._setf("$title%tunique{title,track,}")
+        self._assert_dest(b"/base/Common Title 07", i1)
+
+    def test_drop_empty_disambig(self, items):
+        i1, i2 = items
+        i1.trackdisambig = "live version"
+        i2.trackdisambig = None
+        i1.store()
+        i2.store()
+
+        self._setf("$title%tunique{title,trackdisambig}")
+        # i1 has trackdisambig, so gets suffixed
+        self._assert_dest(b"/base/Common Title [live version]", i1)
+        # i2 has no trackdisambig, so no suffix
+        self._assert_dest(b"/base/Common Title", i2)
+
+    def test_with_flex_key_field(self, items):
+        i1, i2 = items
+        i1.title = "Diff1"
+        i2.title = "Diff2"
+        i1["flexkey"] = "one"
+        i2["flexkey"] = "two"
+        i1.store()
+        i2.store()
+
+        self._setf("$title%tunique{flexkey,track}")
+        self._assert_dest(b"/base/Diff1", i1)
+        self._assert_dest(b"/base/Diff2", i2)
+
+    @pytest.mark.parametrize(
+        "first_artist, second_artist, replacement, asciify",
+        [
+            ("AC/DC", "AC_DC", None, False),
+            ("AC~DC", "AC_DC", (re.compile("~"), "_"), False),
+            ("Beyonc\u00e9", "Beyonce", None, True),
+        ],
+    )
+    def test_disambiguator_collision_after_path_formatting(
+        self, items, first_artist, second_artist, replacement, asciify, config
+    ):
+        i1, i2 = items
+        i1.track = 1
+        i2.track = 1
+        i1.disc = 1
+        i2.disc = 1
+        i1.artist = first_artist
+        i2.artist = second_artist
+        if replacement:
+            self.lib.replacements = [replacement]
+        config["asciify_paths"] = asciify
+        i1.store()
+        i2.store()
+
+        self._setf("$title%tunique{title,artist}")
+        self._assert_dest(b"/base/Common Title [%d]" % i1.id, i1)
+        self._assert_dest(b"/base/Common Title [%d]" % i2.id, i2)
+
+    def test_path_formatted_key_collision(self, items):
+        i1, i2 = items
+        i1.title = "AC/DC"
+        i2.title = "AC_DC"
+        i1.store()
+        i2.store()
+
+        self._assert_dest(b"/base/AC_DC [07]", i1)
+        self._assert_dest(b"/base/AC_DC [11]", i2)
+
+    def test_memoizes_brackets_independently(self, items):
+        i1, _i2 = items
+        self._setf("$title%tunique{title,track,()}%tunique{title,track,[]}")
+        self._assert_dest(b"/base/Common Title (07) [07]", i1)
+
+    @pytest.mark.parametrize("distinct_titles", [2, 12, 100])
+    def test_reuses_album_analysis_for_distinct_titles(
+        self, items, distinct_titles
+    ):
+        i1, i2 = items
+        i2.title = "Different"
+        i2.store()
+        tracks = [i1, i2]
+        for number in range(2, distinct_titles):
+            track = item(title=f"Title {number}", album_id=i1.album_id)
+            self.lib.add(track)
+            tracks.append(track)
+
+        with patch.object(self.lib, "items", wraps=self.lib.items) as lib_items:
+            for track in tracks:
+                self._assert_dest(f"/base/{track.title}".encode(), track)
+
+        assert lib_items.call_count == 1
+
+    def test_reuses_album_analysis_for_mixed_titles(self, items):
+        i1, i2 = items
+        i3 = item(title="Different", album_id=i1.album_id)
+        self.lib.add(i3)
+        with patch.object(self.lib, "items", wraps=self.lib.items) as lib_items:
+            self._assert_dest(b"/base/Different", i3)
+            self._assert_dest(b"/base/Common Title [07]", i1)
+            self._assert_dest(b"/base/Common Title [11]", i2)
+
+        assert lib_items.call_count == 1
+
+    def test_store_invalidates_collision_group_analysis(self, items):
+        i1, i2 = items
+        i2.title = "Different"
+        i2.store()
+        self._assert_dest(b"/base/Common Title", i1)
+
+        i2.title = i1.title
+        i2.store()
+        self._assert_dest(b"/base/Common Title [07]", i1)
+        self._assert_dest(b"/base/Common Title [11]", i2)
+
+        i2.title = "Different"
+        i2.store()
+        self._assert_dest(b"/base/Common Title", i1)
+        self._assert_dest(b"/base/Different", i2)
+
+    def test_unsaved_title_outside_collision_groups(self, items):
+        i1, _i2 = items
+        i1.title = "Unsaved"
+        self._assert_dest(b"/base/Unsaved", i1)
+
+    def test_reuses_collision_group_analysis(self, items):
+        i1, i2 = items
+        with patch.object(self.lib, "items", wraps=self.lib.items) as lib_items:
+            self._assert_dest(b"/base/Common Title [07]", i1)
+            self._assert_dest(b"/base/Common Title [11]", i2)
+
+        assert lib_items.call_count == 1
+
+
+class TestPluginDestination(TestHelper, PathFormattingMixin):
     @pytest.fixture(autouse=True)
     def item(self, setup):
         # Mock beets.plugins.item_field_getters.
@@ -924,32 +1268,27 @@ class TestPluginDestination(TestHelper):
         self.old_field_getters = plugins.item_field_getters
         plugins.item_field_getters = field_getters
 
-        self.lib.directory = b"/base"
+        self.lib.directory = Path("/base")
         self.lib.path_formats = [("default", "$artist $foo")]
 
         yield _common.item(self.lib)
 
         plugins.item_field_getters = self.old_field_getters
 
-    def _assert_dest(self, dest, item):
-        with _common.platform_posix():
-            the_dest = item.destination()
-        assert the_dest == b"/base/" + dest
-
     def test_undefined_value_not_substituted(self, item):
-        self._assert_dest(b"the artist $foo", item)
+        self._assert_dest(b"/base/the artist $foo", item)
 
     def test_plugin_value_not_substituted(self, item):
         self._tv_map = {"foo": "bar"}
-        self._assert_dest(b"the artist bar", item)
+        self._assert_dest(b"/base/the artist bar", item)
 
     def test_plugin_value_overrides_attribute(self, item):
         self._tv_map = {"artist": "bar"}
-        self._assert_dest(b"bar $foo", item)
+        self._assert_dest(b"/base/bar $foo", item)
 
     def test_plugin_value_sanitized(self, item):
         self._tv_map = {"foo": "bar/baz"}
-        self._assert_dest(b"the artist bar_baz", item)
+        self._assert_dest(b"/base/the artist bar_baz", item)
 
 
 class TestAlbumInfo(PytestItemHelper):
@@ -1051,7 +1390,7 @@ class TestAlbumInfo(PytestItemHelper):
 
 class TestArtDestination(TestHelper):
     @pytest.fixture(autouse=True)
-    def item_and_album(self, setup):
+    def item_and_album(self, setup, config):
         config["art_filename"] = "artimage"
         config["replace"] = {"X": "Y"}
         self.lib.replacements = [(re.compile("X"), "Y")]
@@ -1073,7 +1412,7 @@ class TestArtDestination(TestHelper):
         track = i.destination()
         assert os.path.dirname(art) == os.path.dirname(track)
 
-    def test_art_path_sanitized(self, item_and_album):
+    def test_art_path_sanitized(self, item_and_album, config):
         _i, ai = item_and_album
         config["art_filename"] = "artXimage"
         art = ai.art_destination("something.jpg")
@@ -1235,7 +1574,7 @@ class TestTemplate(PytestItemHelper):
         self.album.store()
         assert item_in_db.evaluate_template("$foo") == "baz"
 
-    def test_album_and_item_format(self, item_in_db):
+    def test_album_and_item_format(self, item_in_db, config):
         config["format_album"] = "foö $foo"
         album = beets.library.Album()
         album.foo = "bar"
@@ -1377,7 +1716,7 @@ class TestItemPruneDirsClutter(TestHelper):
         path.touch()
         return path
 
-    def test_move_prunes_dir_with_config_clutter(self):
+    def test_move_prunes_dir_with_config_clutter(self, config):
         """After moving an item, old dir is removed even when only clutter remains."""
         config["clutter"] = ["*.log"]
         item = self.add_item_fixture()
@@ -1391,7 +1730,7 @@ class TestItemPruneDirsClutter(TestHelper):
 
         assert not old_dir.exists()
 
-    def test_remove_prunes_dir_with_config_clutter(self):
+    def test_remove_prunes_dir_with_config_clutter(self, config):
         """After deleting an item, its dir is removed even when only clutter remains."""
         config["clutter"] = ["*.log"]
         item = self.add_item_fixture()

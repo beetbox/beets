@@ -26,7 +26,7 @@ except ValueError as e:
     # trying to specify the required version. This is problematic in the test
     # suite where test_bpd.py has a call to
     # pytest.importorskip("beetsplug.bpd"). Re-raising as an ImportError
-    # makes it so the test collector functions as inteded.
+    # makes it so the test collector functions as intended.
     raise ImportError from e
 
 from gi.repository import GLib, Gst
@@ -305,5 +305,4 @@ if __name__ == "__main__":
     # A very simple command-line player. Just give it names of audio
     # files on the command line; these are all played in sequence.
     paths = [os.path.abspath(os.path.expanduser(p)) for p in sys.argv[1:]]
-    # play_simple(paths)
     play_complicated(paths)

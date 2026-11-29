@@ -10,6 +10,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from functools import cached_property, partial, total_ordering
 from html import unescape
+from http import HTTPStatus
 from itertools import filterfalse, groupby
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple, Protocol
@@ -29,6 +30,7 @@ from beets.util.config import sanitize_choices
 from beets.util.lyrics import INSTRUMENTAL_LYRICS, Lyrics
 
 from ._utils.requests import (
+    BeetsHTTPError,
     HTTPNotFoundError,
     RequestHandler,
     TimeoutAndRetrySession,
@@ -55,6 +57,7 @@ if TYPE_CHECKING:
 
 
 class LyricsCLIOpts(Protocol):
+    limit: int | None
     print: bool
     rest_directory: str | None
 
@@ -62,6 +65,10 @@ class LyricsCLIOpts(Protocol):
 class CaptchaError(requests.exceptions.HTTPError):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__("Captcha is required", *args, **kwargs)
+
+
+class TooManyRequestsHTTPError(BeetsHTTPError):
+    STATUS = HTTPStatus.TOO_MANY_REQUESTS
 
 
 class GeniusHTTPError(requests.exceptions.HTTPError):
@@ -166,7 +173,7 @@ def slug(text: str) -> str:
 class LyricsRequestHandler(RequestHandler):
     _log: Logger
 
-    def create_session(self) -> TimeoutAndRetrySession:
+    def create_session(self) -> requests.Session:
         """Return a rate-limited session for lyrics HTTP requests."""
         return TimeoutAndRetrySession()
 
@@ -189,7 +196,7 @@ class LyricsRequestHandler(RequestHandler):
 
     def warn(self, message: str, *args) -> None:
         """Log warning with the class name."""
-        self._log.warning(f"{self.__class__.__name__}: {message}", *args)
+        self._log.error(f"{self.__class__.__name__}: {message}", *args)
 
     @staticmethod
     def format_url(url: str, params: JSONDict | None) -> str:
@@ -199,17 +206,24 @@ class LyricsRequestHandler(RequestHandler):
         return f"{url}?{urlencode(params)}"
 
     def get_text(
-        self, url: str, params: JSONDict | None = None, **kwargs
+        self,
+        url: str,
+        params: JSONDict | None = None,
+        force_utf8: bool = False,
+        **kwargs,
     ) -> str:
         """Return text / HTML data from the given URL.
 
-        Set the encoding to None to let requests handle it because some sites
-        set it incorrectly.
+        Set encoding to None to let requests auto-detect (works for most sites).
+        For Genius, force UTF-8 to avoid MacRoman misdetection.
         """
         url = self.format_url(url, params)
         self.debug("Fetching HTML from {}", url)
         r = self.get(url, **kwargs)
-        r.encoding = None
+        if force_utf8:
+            r.encoding = r.encoding or "utf-8"
+        else:
+            r.encoding = None
         return r.text
 
     def get_json(
@@ -283,9 +297,9 @@ class LRCLyrics:
         cls, duration: float, lyrics: str | None
     ) -> str | None:
         """Accept synced lyrics only when the final timestamp fits duration."""
-        if lyrics and (
-            m := Lyrics.LINE_PARTS_PAT.match(lyrics.splitlines()[-1])
-        ):
+        # LRCLib entries may end with blank lines: check the last line with text
+        lines = lyrics.rstrip().splitlines() if lyrics else []
+        if lines and (m := Lyrics.LINE_PARTS_PAT.match(lines[-1])):
             ts, _ = m.groups()
             if ts:
                 mm, ss = map(float, ts.strip("[]").split(":"))
@@ -394,9 +408,19 @@ class LRCLyrics:
 class LRCLib(Backend):
     """Fetch lyrics from the LRCLib API."""
 
-    BASE_URL = "https://lrclib.net/api"
-    GET_URL = f"{BASE_URL}/get"
-    SEARCH_URL = f"{BASE_URL}/search"
+    DEFAULT_URL = "https://lrclib.net/api"
+
+    @cached_property
+    def base_url(self) -> str:
+        return self.config["lrclib"]["url"].get(str).rstrip("/")
+
+    @cached_property
+    def get_url(self) -> str:
+        return f"{self.base_url}/get"
+
+    @cached_property
+    def search_url(self) -> str:
+        return f"{self.base_url}/search"
 
     def fetch_candidates(
         self, artist: str, title: str, album: str, length: int
@@ -416,10 +440,10 @@ class LRCLib(Backend):
         if album:
             get_params["album_name"] = album
 
-        yield self.get_json(self.SEARCH_URL, params=base_params)
+        yield self.get_json(self.search_url, params=base_params)
 
         with suppress(HTTPNotFoundError):
-            yield [self.get_json(self.GET_URL, params=get_params)]
+            yield [self.get_json(self.get_url, params=get_params)]
 
     @classmethod
     def pick_best_match(cls, lyrics: Iterable[LRCLyrics]) -> LRCLyrics | None:
@@ -437,7 +461,7 @@ class LRCLib(Backend):
             if item := self.pick_best_match(candidates):
                 lyrics = item.get_text(self.config["synced"].get(bool))
                 return Lyrics(
-                    lyrics, self.__class__.name, f"{self.GET_URL}/{item.id}"
+                    lyrics, self.__class__.name, f"{self.get_url}/{item.id}"
                 )
 
         return None
@@ -663,12 +687,31 @@ class Genius(SearchBackend):
         return {"Authorization": f"Bearer {self.config['genius_api_key']}"}
 
     def get_json(self, *args, **kwargs) -> GeniusAPI.Search:
-        response: GeniusAPI.Response = super().get_json(*args, **kwargs)
+        try:
+            response: GeniusAPI.Response = super().get_json(*args, **kwargs)
+        except requests.HTTPError as exc:
+            response = exc.response.json()
+
         if "response" in response:
             return response  # type: ignore[return-value]
 
         meta = response["meta"]
+        if meta["status"] == HTTPStatus.TOO_MANY_REQUESTS:
+            raise TooManyRequestsHTTPError(
+                message=meta["message"], response=kwargs.get("response")
+            )
+
         raise GeniusHTTPError(f"{meta['message']} Status: {meta['status']}")
+
+    def get_text(
+        self,
+        url: str,
+        params: JSONDict | None = None,
+        force_utf8: bool = True,
+        **kwargs,
+    ) -> str:
+        """Force UTF-8 encoding for Genius to avoid MacRoman misdetection."""
+        return super().get_text(url, params, force_utf8=force_utf8, **kwargs)
 
     def search(self, artist: str, title: str) -> Iterable[SearchResult]:
         search_data = self.get_json(
@@ -683,7 +726,9 @@ class Genius(SearchBackend):
     def scrape(cls, html: str) -> str | None:
         if m := cls.LYRICS_IN_JSON_RE.search(html):
             html_text = cls.remove_backslash(m[0]).replace(r"\n", "\n")
-            return cls.get_soup(html_text).get_text().strip()
+            lyrics = cls.get_soup(html_text).get_text().strip()
+            # Genius embeds lyrics in JSON; escape sequences remain after parsing
+            return re.sub(r'\\+"', '"', lyrics)
 
         return None
 
@@ -838,9 +883,26 @@ class Google(SearchBackend):
             "excludeTerms": ", ".join(self.EXCLUDE_PAGES),
         }
 
-        data: GoogleCustomSearchAPI.Response = self.get_json(
-            self.SEARCH_URL, params=params
-        )
+        try:
+            data: GoogleCustomSearchAPI.Response = self.get_json(
+                self.SEARCH_URL, params=params
+            )
+        except requests.HTTPError as exc:
+            if exc.response is not None and exc.response.status_code in {
+                HTTPStatus.BAD_REQUEST,
+                HTTPStatus.FORBIDDEN,
+            }:
+                self.warn(
+                    "Google refused the search request (HTTP {}). Check your"
+                    " `google_API_key` and `google_engine_ID`. Note that the"
+                    " Google Custom Search JSON API is closed to new customers"
+                    " and will be discontinued on January 1, 2027. Consider"
+                    " using the other lyrics sources instead.",
+                    exc.response.status_code,
+                )
+                return
+            raise
+
         for item in data.get("items", []):
             yield self.make_search_result(artist, title, item)
 
@@ -1122,6 +1184,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
                     "Ryq93pUGm8bM6eUWwD_M3NOFFDAtp2yEE7W"
                     "76V-uFL5jks5dNvcGCdarqFjDhP9c"
                 ),
+                "lrclib": {"url": LRCLib.DEFAULT_URL},
                 "lrcmux": {"url": LRCMux.DEFAULT_URL, "sources": []},
                 "fallback": None,
                 "force": False,
@@ -1197,7 +1260,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             # The "write to files" option corresponds to the
             # import_write config value.
             self.config.set(vars(opts))
-            items = list(lib.items(args))
+            items = list(lib.items(args, limit=opts.limit))
             for item in items:
                 self.add_item_lyrics(item, ui.should_write())
                 if item.lyrics and opts.print:
@@ -1208,6 +1271,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             ):
                 RestFiles(Path(opts.rest_directory).expanduser()).write(items)
 
+        cmd.parser.add_limit_option(flags=("--limit",))
         cmd.func = func
         return [cmd]
 
@@ -1292,6 +1356,9 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             item.store()
             if write:
                 item.try_write(tags={"synced_lyrics": sylt_data})
+        elif new_lyrics:
+            # Instrumental matches update only the `lyrics_*` fields.
+            item.store()
 
     def get_lyrics(self, artist: str, title: str, *args) -> Lyrics | None:
         """Get first found lyrics, trying each source in turn."""
