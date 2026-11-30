@@ -1,5 +1,5 @@
 import pytest
-
+from beets.ui import UserError
 from beets.test.helper import IOMixin, PluginMixin, TestHelper
 
 
@@ -66,3 +66,10 @@ class TestDuplicatesPlugin(PluginMixin, TestHelper, IOMixin):
 
         assert str(self.dup_item.filepath) in out
         assert out.endswith("5")
+
+    def test_duplicate_unknown_tiebreak_field(self):
+        self.config["duplicates"]["tiebreak"] = {"items": ["unknown_field"]}
+        self.create_dups(2)
+
+        with pytest.raises(UserError, match="no such field 'unknown_field'"):
+            self.run_cmd()
