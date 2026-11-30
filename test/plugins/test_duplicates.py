@@ -1,6 +1,7 @@
 import pytest
-from beets.ui import UserError
+
 from beets.test.helper import IOMixin, PluginMixin, TestHelper
+from beets.ui import UserError
 
 
 class TestDuplicatesPlugin(PluginMixin, TestHelper, IOMixin):
