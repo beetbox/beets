@@ -60,6 +60,9 @@ New features
 Bug fixes
 ~~~~~~~~~
 
+- :doc:`plugins/lyrics`: Requests to Genius now use their own, slower rate
+  limit, to reduce ``429 Too Many Requests`` errors during large imports.
+  :bug:`7226`
 - Import: ``duplicate_keys`` that use library field names such as ``mb_albumid``
   or ``mb_trackid`` now detect duplicates when a metadata-source match is
   applied, instead of treating the key as missing. :bug:`7067`
