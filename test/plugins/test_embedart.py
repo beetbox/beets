@@ -374,18 +374,13 @@ class TestEmbedartCli(PluginMixin, IOMixin, ImportHelper, FetchImageHelper):
 
     @NEEDS_FFPROBE
     def test_resize_existing_disabled_by_default(self):
-        path = self.create_mediafile_fixture(target_dir=self.import_path)
-        mediafile = MediaFile(path)
-        mediafile.images = [self._large_image(type=ImageType.front)]
-        mediafile.save()
-        self.import_media.append(path)
+        item = self._import_with_images(
+            [self._large_image(type=ImageType.front)],
+            resize_existing=False,
+            maxwidth=300,
+        )
 
-        self.unload_plugins()
-        with self.configure_plugin({"maxwidth": 300}):
-            importer = self.setup_importer(autotag=False, write=True)
-            importer.run()
-
-        assert self._widths(self.lib.items()[0]) == [500]
+        assert self._widths(item) == [500]
 
     @NEEDS_FFPROBE
     def test_resize_existing_respects_write_disabled(self):

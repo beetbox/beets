@@ -360,7 +360,10 @@ class EmbedCoverArtPlugin(BeetsPlugin):
                 maxwidth,
             )
             resized = ArtResizer.shared.resize(
-                maxwidth, path, quality=self.config["quality"].get(int)
+                maxwidth,
+                path,
+                path_out=Path(tmpdir) / f"resized{suffix}",
+                quality=self.config["quality"].get(int),
             )
             if resized == path:
                 return image  # The resizer failed and already logged why.
