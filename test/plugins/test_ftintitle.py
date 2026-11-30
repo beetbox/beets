@@ -412,9 +412,9 @@ class TestFtInTitlePluginFunctional(PluginTestHelper):
         with self.configure_plugin({"auto": True, "drop": drop}):
             if event == "albuminfo_received":
                 album = AlbumInfo(artist="Alice", album="Album", tracks=[info])
-                plugins.send(event, info=album)
+                plugins.send("albuminfo_received", info=album)
             else:
-                plugins.send(event, info=info)
+                plugins.send("trackinfo_received", info=info)
 
             assert info.artist == "Alice"
             assert info.artist_credit == "Alice"
@@ -447,9 +447,9 @@ class TestFtInTitlePluginFunctional(PluginTestHelper):
         ):
             if event == "albuminfo_received":
                 album = AlbumInfo(artist="Alice", album="Album", tracks=[info])
-                plugins.send(event, info=album)
+                plugins.send("albuminfo_received", info=album)
             else:
-                plugins.send(event, info=info)
+                plugins.send("trackinfo_received", info=info)
 
             assert info.artist == expected_artist
             assert info.artist_credit == "Alice feat. Bob"
@@ -471,9 +471,9 @@ class TestFtInTitlePluginFunctional(PluginTestHelper):
         with self.configure_plugin({"auto": True, "drop": True}):
             if event == "albuminfo_received":
                 album = AlbumInfo(artist="Alice", album="Album", tracks=[info])
-                plugins.send(event, info=album)
+                plugins.send("albuminfo_received", info=album)
             else:
-                plugins.send(event, info=info)
+                plugins.send("trackinfo_received", info=info)
 
             assert info.artist_credit == artist_credit
             assert info.raw_data["artist"] == "Alice"

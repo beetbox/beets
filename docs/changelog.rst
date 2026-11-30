@@ -197,8 +197,8 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
-- :doc:`plugins/ftintitle`: Prevent featured artists from being restored
-  when ``artist_credit`` is enabled. :bug:`7234`
+- :doc:`plugins/ftintitle`: Prevent featured artists from being restored when
+  ``artist_credit`` is enabled. :bug:`7234`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
