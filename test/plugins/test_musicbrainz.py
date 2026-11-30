@@ -629,6 +629,19 @@ class TestParseRelease(MusicBrainzPluginTestMixin):
     def test_genres(self, mb, expected_genres):
         assert mb.album_info(release_factory()).genres == expected_genres
 
+    def test_genre_alias(self, mb, requests_mock):
+        response = (
+            '<a href="/genre/ceadd212-a669-4981-b05c-7e8889df55ae">'
+            "<bdi>power noise</bdi>"
+            "</a>"
+        )
+        requests_mock.get(
+            "https://musicbrainz.org/tag/rhythmic%20noise",
+            text=response,
+            status_code=200,
+        )
+        assert mb.lookup_tag_genre("rhythmic noise") == "power noise"
+
     @pytest.mark.parametrize(
         "plugin_config", [_p({"aliases_as_credits": True})]
     )
