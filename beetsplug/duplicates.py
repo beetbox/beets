@@ -339,7 +339,8 @@ class DuplicatesPlugin(BeetsPlugin):
         if tiebreak and kind in tiebreak:
             try:
                 return sort(
-                    objs, key=lambda x: tuple(getattr(x, k) for k in tiebreak[kind])
+                    objs,
+                    key=lambda x: tuple(getattr(x, k) for k in tiebreak[kind]),
                 )
             except AttributeError as exc:
                 raise UserError(f"{PLUGIN}: {exc}")
