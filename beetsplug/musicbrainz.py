@@ -10,6 +10,7 @@ from itertools import product
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
 from urllib.parse import quote, urljoin
 
+import requests
 from confuse.exceptions import NotFoundError
 
 from beets import config, plugins, util
@@ -268,13 +269,16 @@ class MusicBrainzPlugin(
         return self.config["aliases_as_credits"].get(bool)
 
     def _lookup_tag_genre(self, name: str) -> str | None:
-        req = self.mb_api.session.get(
-            f"https://musicbrainz.org/tag/{quote(name)}"
-        )
+        try:
+            req = self.mb_api.session.get(
+                f"https://musicbrainz.org/tag/{quote(name)}"
+            )
 
-        m = re.search(
-            r"<a href=\"\/genre\/.+?\"><bdi>(.+?)</bdi></a>", req.text
-        )
+            m = re.search(
+                r"<a href=\"\/genre\/.+?\"><bdi>(.+?)</bdi></a>", req.text
+            )
+        except requests.exceptions.HTTPError:
+            return None
 
         return m if m is None else m.group(1)
 
