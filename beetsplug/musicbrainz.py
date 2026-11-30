@@ -268,15 +268,25 @@ class MusicBrainzPlugin(
     def aliases_as_credits(self) -> bool:
         return self.config["aliases_as_credits"].get(bool)
 
+    @staticmethod
+    @cache
+    def genre_lookup_regex() -> re.Pattern[str]:
+        mbid_regex = (
+            r"[0-9a-f]{8}-"
+            r"[0-9a-f]{4}-"
+            r"[1-8][0-9a-f]{3}-"
+            r"[89ab][0-9a-f]{3}-"
+            r"[0-9a-f]{12}"
+        )
+        return re.compile(
+            r"<a href=\"\/genre\/" + mbid_regex + r"\"><bdi>(.+?)</bdi></a>"
+        )
+
     def _lookup_tag_genre(self, name: str) -> str | None:
         try:
-            req = self.mb_api.session.get(
-                f"https://musicbrainz.org/tag/{quote(name)}"
-            )
+            req = self.mb_api.session.get(f"{BASE_URL}tag/{quote(name)}")
 
-            m = re.search(
-                r"<a href=\"\/genre\/.+?\"><bdi>(.+?)</bdi></a>", req.text
-            )
+            m = self.genre_lookup_regex().search(req.text)
         except requests.exceptions.HTTPError:
             return None
 
