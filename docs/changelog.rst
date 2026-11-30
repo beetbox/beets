@@ -53,6 +53,9 @@ Bug fixes
   these escapes matched the opposite characters.
 - :doc:`plugins/playlist`: Fix playlist queries and automatic updates skipping
   the first track in M3U files that start with a UTF-8 byte order mark (BOM).
+- Autotagger: Keep the length read from the audio file when applying metadata
+  during import and with :doc:`plugins/mbsync`, instead of replacing it with the
+  track length from the metadata source. This regressed in 2.8.0. :bug:`7225`
 
 ..
     For plugin developers
