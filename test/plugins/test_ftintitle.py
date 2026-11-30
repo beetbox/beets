@@ -393,6 +393,108 @@ class TestFtInTitlePluginFunctional(PluginTestHelper):
         assert track_info.item_data["artist"] == "Alice"
         assert track_info.item_data["title"] == "Song feat. Bob"
 
+    @pytest.mark.parametrize(
+        "event", ["trackinfo_received", "albuminfo_received"]
+    )
+    @pytest.mark.parametrize(
+        "drop, expected_title", [(True, "Song"), (False, "Song feat. Bob")]
+    )
+    def test_artist_credit_does_not_restore_featured_artist(
+        self, event: str, drop: bool, expected_title: str
+    ) -> None:
+        self.config["artist_credit"] = True
+        info = TrackInfo(
+            artist="Alice feat. Bob",
+            artist_credit="Alice feat. Bob",
+            title="Song",
+        )
+
+        with self.configure_plugin({"auto": True, "drop": drop}):
+            if event == "albuminfo_received":
+                album = AlbumInfo(artist="Alice", album="Album", tracks=[info])
+                plugins.send(event, info=album)
+            else:
+                plugins.send(event, info=info)
+
+            assert info.artist == "Alice"
+            assert info.artist_credit == "Alice"
+            assert info.raw_data["artist"] == "Alice"
+            assert info.raw_data["title"] == expected_title
+
+    @pytest.mark.parametrize(
+        "event", ["trackinfo_received", "albuminfo_received"]
+    )
+    @pytest.mark.parametrize(
+        "use_artist_credit, keep_in_artist, expected_artist",
+        [(False, False, "Alice"), (True, True, "Alice feat. Bob")],
+    )
+    def test_artist_credit_is_preserved_when_disabled_or_kept(
+        self,
+        event: str,
+        use_artist_credit: bool,
+        keep_in_artist: bool,
+        expected_artist: str,
+    ) -> None:
+        self.config["artist_credit"] = use_artist_credit
+        info = TrackInfo(
+            artist="Alice feat. Bob",
+            artist_credit="Alice feat. Bob",
+            title="Song",
+        )
+
+        with self.configure_plugin(
+            {"auto": True, "drop": True, "keep_in_artist": keep_in_artist}
+        ):
+            if event == "albuminfo_received":
+                album = AlbumInfo(artist="Alice", album="Album", tracks=[info])
+                plugins.send(event, info=album)
+            else:
+                plugins.send(event, info=info)
+
+            assert info.artist == expected_artist
+            assert info.artist_credit == "Alice feat. Bob"
+            assert info.raw_data["artist"] == expected_artist
+            assert info.raw_data["title"] == "Song"
+
+    @pytest.mark.parametrize(
+        "event", ["trackinfo_received", "albuminfo_received"]
+    )
+    @pytest.mark.parametrize("artist_credit", [None, ""])
+    def test_missing_artist_credit_falls_back_to_artist(
+        self, event: str, artist_credit: str | None
+    ) -> None:
+        self.config["artist_credit"] = True
+        info = TrackInfo(
+            artist="Alice feat. Bob", artist_credit=artist_credit, title="Song"
+        )
+
+        with self.configure_plugin({"auto": True, "drop": True}):
+            if event == "albuminfo_received":
+                album = AlbumInfo(artist="Alice", album="Album", tracks=[info])
+                plugins.send(event, info=album)
+            else:
+                plugins.send(event, info=info)
+
+            assert info.artist_credit == artist_credit
+            assert info.raw_data["artist"] == "Alice"
+            assert info.raw_data["title"] == "Song"
+
+    def test_update_metadata_reports_artist_credit_only_change(self) -> None:
+        self.config["artist_credit"] = True
+        info = TrackInfo(
+            artist="Alice", artist_credit="Alicia feat. Bob", title="Song"
+        )
+
+        with self.configure_plugin({"drop": True}):
+            plugin = next(iter(plugins.find_plugins()))
+            assert isinstance(plugin, ftintitle.FtInTitlePlugin)
+
+            assert plugin.update_metadata(info, "Bob") is True
+            assert info.artist == "Alice"
+            assert info.artist_credit == "Alicia"
+            assert info.raw_data["artist"] == "Alicia"
+            assert plugin.update_metadata(info, "Bob") is False
+
 
 @pytest.mark.parametrize(
     "artist,albumartist,expected",
