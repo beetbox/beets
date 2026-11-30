@@ -337,9 +337,12 @@ class DuplicatesPlugin(BeetsPlugin):
 
         sort = partial(sorted, reverse=True)
         if tiebreak and kind in tiebreak:
-            return sort(
-                objs, key=lambda x: tuple(getattr(x, k) for k in tiebreak[kind])
-            )
+            try:
+                return sort(
+                    objs, key=lambda x: tuple(getattr(x, k) for k in tiebreak[kind])
+                )
+            except AttributeError as exc:
+                raise UserError(f"{PLUGIN}: {exc}")
         if kind == "items":
 
             def truthy(v: object) -> bool:
