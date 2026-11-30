@@ -150,7 +150,9 @@ Default
     :default: genre
 
     Either ``genre`` or ``tag``. Specify ``genre`` to use just musicbrainz genre and
-    ``tag`` to use all user-supplied musicbrainz tags.
+    ``tag`` to use all user-supplied musicbrainz tags. ``genre`` will additionally
+    check each non-genre tag to see if it is associated with a genre; for example
+    ``punk-rock`` will be resolved to the ``punk rock`` genre.
 
 .. conf:: aliases_as_credits
     :default: no
