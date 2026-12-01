@@ -56,6 +56,8 @@ New features
   can now use the ``lrclib.url`` option in the configuration file. :bug:`7118`
 - :doc:`plugins/autobpm`: Add ``-b``/``--start-bpm`` option to override
   ``beat_track_kwargs.start_bpm`` from the command line.
+- :ref:`aunique` (``%aunique{}``): Take path replacements into account; i.e. two
+  albums named ``/`` and ``_`` by the same artist will be disambiguated.
 
 Bug fixes
 ~~~~~~~~~
