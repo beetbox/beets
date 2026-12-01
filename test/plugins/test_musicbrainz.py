@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import TYPE_CHECKING, ClassVar
 
@@ -880,6 +881,24 @@ class TestMusicBrainzPlugin(MusicBrainzPluginTestMixin):
             "release": " Album",
             **expected_additional_criteria,
         }
+
+    def test_deprecated_searchlimit_option_is_used(self, caplog):
+        self.config[self.plugin].set({"searchlimit": 20})
+
+        with caplog.at_level(logging.WARNING):
+            plugin = musicbrainz.MusicBrainzPlugin()
+
+        assert plugin.config["search_limit"].get(int) == 20
+        assert "'musicbrainz.searchlimit' configuration option" in caplog.text
+
+    def test_search_limit_option_does_not_warn(self, caplog):
+        self.config[self.plugin].set({"search_limit": 20})
+
+        with caplog.at_level(logging.WARNING):
+            plugin = musicbrainz.MusicBrainzPlugin()
+
+        assert plugin.config["search_limit"].get(int) == 20
+        assert "deprecated" not in caplog.text
 
     def test_item_candidates(self, monkeypatch, mb):
         monkeypatch.setattr(

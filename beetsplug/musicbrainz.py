@@ -288,9 +288,7 @@ class MusicBrainzPlugin(
         )
         # TODO: Remove in 3.0.0
         with suppress(NotFoundError):
-            self.config["search_limit"] = self.config["match"][
-                "searchlimit"
-            ].get()
+            self.config["search_limit"] = self.config["searchlimit"].get()
             deprecate_for_user(
                 self._log,
                 "'musicbrainz.searchlimit' configuration option",
