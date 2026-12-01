@@ -197,6 +197,9 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
+- :doc:`plugins/convert`: Keep the original file instead of crashing the import
+  when the conversion command exits successfully but leaves the destination file
+  empty. :bug:`6182` :bug:`6736`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
