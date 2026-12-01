@@ -38,6 +38,9 @@ def test_musicalkey():
     assert t.parse("c#m") == "C#m"
     assert t.parse("g   minor") == "Gm"
     assert t.parse("not C#m") == "Not c#m"
+    assert t.parse("F# minor") == "F#m"
+    assert t.parse("C# major") == "C#"
+    assert t.parse("Eb minor") == "D#m"
 
 
 def test_durationtype(config):

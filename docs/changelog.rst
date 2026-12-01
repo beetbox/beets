@@ -197,6 +197,8 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
+- Musical keys such as ``F# minor`` or ``Eb minor`` are no longer stored without
+  their sharp (``Fm``, ``Dm``); they are now normalized to ``F#m`` and ``D#m``.
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
