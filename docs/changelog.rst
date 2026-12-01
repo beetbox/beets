@@ -20,6 +20,9 @@ Bug fixes
   row with a ``NULL`` value in one of the searched columns. The ``unidecode``
   SQLite function now passes ``NULL`` through instead of raising, which
   previously surfaced as a ``DBCustomFunctionError``.
+- :doc:`plugins/convert`: Keep the original file instead of crashing the import
+  when the conversion command exits successfully but leaves the destination file
+  empty. :bug:`6182` :bug:`6736`
 
 ..
     For plugin developers

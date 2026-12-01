@@ -748,6 +748,19 @@ class ConvertPlugin(BeetsPlugin):
             except subprocess.CalledProcessError:
                 return
 
+            # The command can exit successfully without writing the
+            # destination file (e.g. a custom script that skips some files,
+            # or ffmpeg refusing to overwrite it without `-y`). Keep the
+            # original file in that case.
+            dest_path = util.syspath(dest)
+            if not os.path.isfile(dest_path) or not os.path.getsize(dest_path):
+                self._log.warning(
+                    "Conversion of {} produced an empty file, keeping the"
+                    " original",
+                    util.displayable_path(item.path),
+                )
+                return
+
             # Change the newly-imported database entry to point to the
             # converted file.
             source_path = item.path

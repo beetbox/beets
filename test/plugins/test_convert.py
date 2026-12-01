@@ -75,6 +75,19 @@ class TestImportConvert(AsIsImporterMixin, ImportHelper, ConvertPluginHelper):
         assert item is not None
         assert item.filepath.is_file()
 
+    def test_import_original_on_empty_output(self):
+        # The command exits with code 0 but does not write $dest
+        self.config["convert"]["command"] = (
+            f"{shlex.quote(sys.executable)} -c pass"
+        )
+        self.config["convert"]["delete_originals"] = True
+        self.run_asis_importer()
+
+        item = self.lib.items().get()
+        assert item is not None
+        assert item.filepath.is_file()
+        assert item.filepath.stat().st_size > 0
+
     def test_delete_originals(self):
         self.config["convert"]["delete_originals"] = True
         self.run_asis_importer()
