@@ -215,7 +215,10 @@ filename extension to be used for newly transcoded files. If only the command is
 given as a string or the extension is not provided, the file extension defaults
 to the format's name. ``command`` is the command to use to transcode audio. The
 tokens ``$source`` and ``$dest`` in the command are replaced with the paths to
-the existing and new file.
+the existing and new file. When converting on import, the ``$dest`` file is
+created before the command runs, so the command must overwrite it (for example,
+pass ``-y`` to FFmpeg). If the command leaves ``$dest`` empty, the original file
+is kept.
 
 The plugin in comes with default commands for the most common audio formats:
 ``mp3``, ``alac``, ``flac``, ``aac``, ``opus``, ``ogg``, ``wma``. For details
