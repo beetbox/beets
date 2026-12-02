@@ -59,6 +59,12 @@ New features
   can now use the ``lrclib.url`` option in the configuration file. :bug:`7118`
 - :doc:`plugins/autobpm`: Add ``-b``/``--start-bpm`` option to override
   ``beat_track_kwargs.start_bpm`` from the command line.
+- Added a new ``ui.import.normalize_changes`` configuration option. When enabled,
+  the interactive importer uses the autotagger's string normalization and
+  per-disc track-index tolerance to avoid false-positive change highlights for
+  case/punctuation-only title differences and per-disc versus per-release track
+  numbering. Defaults to ``no`` (show the full byte difference), preserving the
+  previous behavior. :bug:`7043`
 
 Bug fixes
 ~~~~~~~~~

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from beets import config, ui
 from beets.autotag import AlbumMatch, Source, TrackInfo, TrackMatch
+from beets.autotag.distance import string_dist, track_index_changed
 from beets.util import displayable_path
 from beets.util.color import colorize
 from beets.util.diff import colordiff
@@ -54,6 +55,10 @@ class Change:
     @cached_property
     def indent_detail(self) -> str:
         return indent(self._indentation_config["match_details"].get(int))
+
+    @cached_property
+    def _normalize_changes(self) -> bool:
+        return config["ui"]["import"]["normalize_changes"].get(bool)
 
     def print_layout(self, indent: str, left: Side, right: Side) -> None:
         for line in get_layout_lines(indent, left, right, ui.term_width()):
@@ -170,12 +175,17 @@ class AlbumChange(Change):
         """Format colored track indices."""
         cur_track = self.format_index(item)
         new_track = self.format_index(track_info)
-        changed = False
         # Choose color based on change.
         highlight_color: ColorName
+        changed = False
         if cur_track != new_track:
             changed = True
-            if item.track in (track_info.index, track_info.medium_index):
+            if self._normalize_changes and not track_index_changed(
+                item, track_info
+            ):
+                highlight_color = "text_highlight_minor"
+                changed = False
+            elif item.track in (track_info.index, track_info.medium_index):
                 highlight_color = "text_highlight_minor"
             else:
                 highlight_color = "text_highlight"
@@ -186,9 +196,8 @@ class AlbumChange(Change):
         rhs_track = colorize(highlight_color, f"(#{new_track})")
         return lhs_track, rhs_track, changed
 
-    @staticmethod
     def make_track_titles(
-        item: Item, track_info: TrackInfo
+        self, item: Item, track_info: TrackInfo
     ) -> tuple[str, str, bool]:
         """Format colored track titles."""
         new_title = track_info.name
@@ -199,6 +208,8 @@ class AlbumChange(Change):
         # If there is a title, highlight differences.
         cur_title = item.title.strip()
         cur_col, new_col = colordiff(cur_title, new_title)
+        if self._normalize_changes:
+            return cur_col, new_col, string_dist(cur_title, new_title) != 0
         return cur_col, new_col, cur_title != new_title
 
     @staticmethod
