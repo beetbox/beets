@@ -40,6 +40,15 @@ class TestFieldDiff:
             p({"mb_trackid": None}, {"mb_trackid": "1234"}, "mb_trackid", "mb_trackid:  -> [text_diff_added]1234[/]", id="none_to_value"),
             p({}, {"new_flex": "foo"}, "new_flex", "[text_diff_added]new_flex: foo[/]", id="flex_field_added"),
             p({"old_flex": "foo"}, {}, "old_flex", "[text_diff_removed]old_flex: foo[/]", id="flex_field_removed"),
+            p(
+                {"old_flex": ["Lead"]}, {}, "old_flex",
+                "[text_diff_removed]old_flex: ['Lead'][/]", id="flex_list_removed",
+            ),
+            p(
+                {"flex": ["Lead"]}, {"flex": "Guest"}, "flex",
+                "flex: [text_diff_removed]['Lead'][/] -> [text_diff_added]Guest[/]",
+                id="flex_list_replaced_with_string",
+            ),
             p({"albumtypes": ["album", "ep"]}, {"albumtypes": ["ep", "album"]}, "albumtypes", None, id="multi_value_unchanged"),
             p(
                 {"albumtypes": ["ep"]},
@@ -52,6 +61,28 @@ class TestFieldDiff:
                     [text_diff_added]  + compilation[/]
                 """).strip(),
                 id="multi_value_changed"
+            ),
+            p(
+                {"artists": []},
+                {"artists": ["Z Lead", "A Guest"]},
+                "artists",
+                dedent("""
+                    artists:
+                    [text_diff_added]  + Z Lead[/]
+                    [text_diff_added]  + A Guest[/]
+                """).strip(),
+                id="multi_value_additions_keep_new_order",
+            ),
+            p(
+                {"artists": ["Z Lead", "A Guest"]},
+                {"artists": []},
+                "artists",
+                dedent("""
+                    artists:
+                    [text_diff_removed]  - Z Lead[/]
+                    [text_diff_removed]  - A Guest[/]
+                """).strip(),
+                id="multi_value_removals_keep_old_order",
             ),
         ],
     )  # fmt: skip

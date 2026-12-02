@@ -34,14 +34,18 @@ def colordiff(a: str, b: str) -> tuple[str, str]:
 FLOAT_EPSILON = 0.01
 
 
-def _multi_value_diff(field: str, oldset: set[str], newset: set[str]) -> str:
-    added = newset - oldset
-    removed = oldset - newset
+def _multi_value_diff(field: str, old: list[str], new: list[str]) -> str | None:
+    oldset, newset = set(old), set(new)
+    added = [value for value in dict.fromkeys(new) if value not in oldset]
+    removed = [value for value in dict.fromkeys(old) if value not in newset]
+
+    if not added and not removed:
+        return None
 
     parts = [
         f"{field}:",
-        *(colorize("text_diff_removed", f"  - {i}") for i in sorted(removed)),
-        *(colorize("text_diff_added", f"  + {i}") for i in sorted(added)),
+        *(colorize("text_diff_removed", f"  - {i}") for i in removed),
+        *(colorize("text_diff_added", f"  + {i}") for i in added),
     ]
     return "\n".join(parts)
 
@@ -61,10 +65,8 @@ def _field_diff(
     ):
         return None
 
-    if isinstance(oldval, list):
-        if (oldset := set(oldval)) != (newset := set(newval)):
-            return _multi_value_diff(field, oldset, newset)
-        return None
+    if isinstance(oldval, list) and isinstance(newval, list):
+        return _multi_value_diff(field, oldval, newval)
 
     # Get formatted values for output.
     oldstr, newstr = old.get(field, ""), new.get(field, "")

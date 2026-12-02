@@ -200,6 +200,8 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
+- Keep added and removed multi-valued fields in their original order when
+  displaying metadata differences.
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
