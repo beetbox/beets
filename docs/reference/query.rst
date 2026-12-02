@@ -417,15 +417,13 @@ artwork without needing external tools.
 
 To find all tracks with embedded cover art:
 
-..
-    code-block: shell
+.. code-block:: shell
 
     $ beet list has_cover_art:true
 
 To find all tracks without embedded cover art:
 
-..
-    code-block: shell
+.. code-block:: shell
 
     $ beet list has_cover_art:false
 
