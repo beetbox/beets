@@ -334,6 +334,35 @@ class TestFromScratch:
         assert item.comments == ""
 
 
+class TestKeepItemLength:
+    """Applying metadata must keep the length read from the audio file."""
+
+    @pytest.fixture
+    def item(self):
+        return Item(length=286.302)
+
+    def test_album_match_keeps_item_length(self, item):
+        album_info = AlbumInfo(
+            tracks=[TrackInfo(title="title", length=286.0, index=1)]
+        )
+        match = AlbumMatch(Distance(), album_info, {item: album_info.tracks[0]})
+
+        match.apply_metadata()
+
+        assert item.title == "title"
+        assert item.length == 286.302
+
+    def test_singleton_match_keeps_item_length(self, item):
+        match = TrackMatch(
+            Distance(), TrackInfo(title="title", length=286.0), item
+        )
+
+        match.apply_metadata()
+
+        assert item.title == "title"
+        assert item.length == 286.302
+
+
 @pytest.mark.parametrize(
     "overwrite_fields,expected_item_artist",
     [

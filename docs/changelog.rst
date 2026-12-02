@@ -200,6 +200,9 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
+- Autotagger: Keep the length read from the audio file when applying metadata
+  during import and with :doc:`plugins/mbsync`, instead of replacing it with the
+  track length from the metadata source. This regressed in 2.8.0. :bug:`7225`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
