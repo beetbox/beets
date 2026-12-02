@@ -57,6 +57,8 @@ New features
 - :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
   between auto (following the OS preference), light and dark, and remembers the
   choice in the browser.
+- :doc:`plugins/autobpm`: Add ``-b``/``--start-bpm`` option to override
+  ``beat_track_kwargs.start_bpm`` from the command line.
 
 Bug fixes
 ~~~~~~~~~
@@ -195,6 +197,9 @@ Bug fixes
 - The initial beets setup no longer writes a database backup for every
   migration. Backups are now skipped when the table being migrated has no rows.
   :bug:`7170`
+- :doc:`plugins/playlist`: Match playlist entries that point inside the active
+  library directory when paths are stored library-relative. :bug:`6784`
+- :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
