@@ -200,6 +200,9 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
+- :ref:`import-cmd`: Handle the ``Merge all`` duplicate action when
+  ``import.autotag`` is ``no``, merging new tracks into the existing album
+  instead of creating a duplicate album entry. :bug:`7178`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
