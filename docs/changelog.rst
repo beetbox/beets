@@ -200,6 +200,8 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
+- :doc:`plugins/convert`: Recognize WavPack as lossless when
+  ``never_convert_lossy_files`` is enabled. :bug:`7242`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
