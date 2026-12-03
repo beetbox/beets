@@ -272,6 +272,7 @@ class TestNeverConvertLossyFiles(ConvertPluginHelper, ConvertCommand):
         [
             _p("flac", True, "mp3", True, id="lossless-converts-flag-on"),
             _p("flac", False, "mp3", True, id="lossless-converts-flag-off"),
+            _p("wv", True, "mp3", True, id="wavpack-converts-flag-on"),
             _p("ogg", False, "mp3", True, id="lossy-converts-allowed"),
             _p("ogg", True, "ogg", False, id="lossy-kept-prevented"),
         ],
@@ -292,6 +293,7 @@ class TestNeverConvertLossyFiles(ConvertPluginHelper, ConvertCommand):
             "format": convert_fmt,
             "formats": {convert_fmt: self.tagged_copy_cmd(convert_fmt)},
             "never_convert_lossy_files": never_convert_lossy_files,
+            "write_metadata": False,
         }
         with self.configure_plugin(config):
             self.run_convert_path(item)

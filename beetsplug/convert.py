@@ -48,7 +48,7 @@ class ConvertCLIOpts(Protocol):
 # Some convenient alternate names for formats.
 ALIASES = {"windows media": "wma", "vorbis": "ogg"}
 
-LOSSLESS_FORMATS = ["ape", "flac", "alac", "wave", "aiff"]
+LOSSLESS_FORMATS = ["ape", "flac", "alac", "wave", "aiff", "wavpack"]
 
 
 class FormatCommand(NamedTuple):
