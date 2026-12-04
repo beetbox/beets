@@ -93,6 +93,13 @@ class TimeoutAndRetrySession(requests.Session, metaclass=SingletonMeta):
         self.mount("https://", adapter)
         self.mount("http://", adapter)
 
+        # Genius answers "429 Too Many Requests" when queried too fast, so it
+        # gets its own, slower rate limit (with its own timer).
+        self.mount(
+            "https://api.genius.com/",
+            RateLimitAdapter(rate_limit=1.0, max_retries=retry),
+        )
+
     def request(self, *args, **kwargs) -> requests.Response:
         """Execute HTTP request with automatic timeout and status validation.
 
