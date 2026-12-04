@@ -22,6 +22,9 @@ New features
   pre-existing genres leaves no usable genres. Last.fm Pro subscription errors
   are now logged at error level and suggest using ``cleanup_existing`` for
   pre-existing genre tags. :bug:`7262`
+- :doc:`plugins/lastgenre`: Add an offline mode to clean up existing genres
+  without Last.fm lookups, using ``offline: yes`` or ``beet lastgenre -o``. When
+  no usable genre remains, ``failsafe`` and ``fallback`` apply as usual.
 
 Bug fixes
 ~~~~~~~~~
