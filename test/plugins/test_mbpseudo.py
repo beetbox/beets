@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     import pathlib
 
     from beetsplug._typing import JSONDict
-    from beetsplug._utils.musicbrainz import Release
+    from beetsplug._utils.musicbrainz import ArtistCredit, Release
 
 
 @pytest.fixture(scope="module")
@@ -330,7 +330,7 @@ class TestMBPseudoPluginCustomTagsOnly(TestMBPseudoMixin):
         release["artist_credit"] = [first, second]
         release["release_group"]["artist_credit"] = [first, second]
         raw_track = release["media"][0]["tracks"][0]
-        first_single = {**first, "joinphrase": ""}
+        first_single: ArtistCredit = {**first, "joinphrase": ""}
         release["media"][0]["tracks"] = [
             {**raw_track, "id": "first", "artist_credit": [first_single]},
             {**raw_track, "id": "second", "artist_credit": [second]},
