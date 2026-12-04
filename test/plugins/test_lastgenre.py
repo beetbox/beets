@@ -268,6 +268,20 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
             item.get("genres", with_album=False) for item in album.items()
         ] == [["Jazz"], ["Jazz"]]
 
+    def test_album_offline_failsafe_preserves_distinct_track_genres(self):
+        album = self._add_album_with_distinct_genres()
+        self.config["lastgenre"]["offline"] = True
+        self.config["lastgenre"]["source"] = "album"
+
+        with patch.object(self.plugin.client, "fetch") as fetch:
+            self.plugin._process(album, write=False)
+
+        fetch.assert_not_called()
+        assert {item.title: item.genres for item in album.items()} == {
+            "First": ["First Genre"],
+            "Second": ["Second Genre"],
+        }
+
     def test_album_lookup_still_updates_track_genres(self):
         album = self._add_album_with_distinct_genres()
         self.config["lastgenre"]["force"] = True
@@ -366,6 +380,43 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
         album = self._add_album_for_import()
 
         assert "genres:" in self._run_import_stage(album)
+
+    def test_offline_import_cleans_up_without_fetching(self):
+        self.config["lastgenre"].set(
+            {"offline": True, "force": True, "whitelist": False}
+        )
+        self.plugin.setup()
+        item = self.create_item(genres=["hip-hop"])
+        album = self.lib.add_album([item])
+
+        with patch.object(self.plugin.client, "fetch") as fetch:
+            self.plugin.imported(Mock(), Mock(is_album=True, album=album))
+
+        fetch.assert_not_called()
+        album.load()
+        assert album.genres == ["Hip Hop"]
+
+    def test_offline_command_cleans_up_without_fetching(self):
+        self.config["lastgenre"].set({"whitelist": False, "force": True})
+        item = self.add_item(genres=["hip-hop"])
+
+        with patch("beetsplug.lastgenre.client.LastFmClient.fetch") as fetch:
+            self.run_with_output("lastgenre", "--offline", "--force", "-A")
+
+        fetch.assert_not_called()
+        item.load()
+        assert item.genres == ["Hip Hop"]
+
+    def test_offline_config_applies_to_command(self):
+        self.config["lastgenre"].set({"offline": True, "whitelist": False})
+        item = self.add_item(genres=["hip-hop"])
+
+        with patch("beetsplug.lastgenre.client.LastFmClient.fetch") as fetch:
+            self.run_with_output("lastgenre", "-A")
+
+        fetch.assert_not_called()
+        item.load()
+        assert item.genres == ["Hip Hop"]
 
     def test_no_duplicate(self):
         """Remove duplicated genres."""
@@ -1295,6 +1346,59 @@ def test_get_genre_album(mock_lastfm, config, mock_genres, expected_result):
     album.genres = []
 
     assert plugin._get_genre(album) == expected_result
+
+
+@pytest.mark.parametrize(
+    "genres, failsafe, fallback, expected",
+    [
+        ([], True, "Fallback", (["Fallback"], "fallback")),
+        ([], True, None, ([], "fallback unconfigured")),
+        (
+            ["not a genre"],
+            True,
+            "Fallback",
+            (["not a genre"], "original failsafe"),
+        ),
+        (["not a genre"], False, "Fallback", (["Fallback"], "fallback")),
+        (["not a genre"], False, None, ([], "fallback unconfigured")),
+        (
+            ["hip-hop"],
+            False,
+            "Fallback",
+            (["Hip Hop"], "keep + cleanup, whitelist"),
+        ),
+    ],
+)
+def test_offline_mode_preserves_or_cleans_existing_genres(
+    config, genres, failsafe, fallback, expected
+):
+    config["lastgenre"].set(
+        {
+            "offline": True,
+            "force": True,
+            "failsafe": failsafe,
+            "fallback": fallback,
+        }
+    )
+    plugin = lastgenre.LastGenrePlugin()
+    album = Album(album="Test", albumartist="Artist", genres=genres)
+
+    with patch.object(plugin.client, "fetch") as fetch:
+        assert plugin._get_genre(album) == expected
+    fetch.assert_not_called()
+
+
+def test_offline_mode_canonicalizes_existing_genre(config):
+    config["lastgenre"].set(
+        {"offline": True, "canonical": True, "whitelist": False}
+    )
+    plugin = lastgenre.LastGenrePlugin()
+    item = _common.item()
+    item.genres = ["viking metal"]
+
+    with patch.object(plugin.client, "fetch") as fetch:
+        assert plugin._get_genre(item)[0] == ["Rock"]
+    fetch.assert_not_called()
 
 
 class TestIgnorelist(PluginTestHelper):
