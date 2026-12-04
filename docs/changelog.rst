@@ -203,6 +203,14 @@ Bug fixes
 - :ref:`import-cmd`: Handle the ``Merge all`` duplicate action when
   ``import.autotag`` is ``no``, merging new tracks into the existing album
   instead of creating a duplicate album entry. :bug:`7178`
+- :doc:`plugins/lastgenre`: For Various Artists albums, each track now casts a
+  single vote for its top genre, instead of one vote per returned tag. Track
+  genres go through the same aliasing, whitelist, ignorelist and
+  canonicalization steps as in the other stages, so with canonicalization a
+  genre that is not on the whitelist can still vote through its whitelisted
+  parent. Genres tied for the most votes are all kept (limited by ``count``)
+  instead of an arbitrary one, and the vote results are logged at debug level.
+  :bug:`6931`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
