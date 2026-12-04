@@ -6,7 +6,7 @@ authors = [{ name = "Adrian Sampson", email = "adrian@radbox.org" }]
 maintainers = [{ name = "Serene-Arc" }]
 license = { text = "MIT" }
 readme = "README.rst"
-requires-python = ">=3.11,<3.16"
+requires-python = ">=3.11.5,<3.16"
 classifiers = [
     "Topic :: Multimedia :: Sound/Audio",
     "Topic :: Multimedia :: Sound/Audio :: Players :: MP3",
@@ -312,6 +312,7 @@ select = [
     # "ARG", # flake8-unused-arguments
     # "C4", # flake8-comprehensions
     "E", # pycodestyle
+    "ERA", # eradicate
     "F", # pyflakes
     # "B", # flake8-bugbear
     "G", # flake8-logging-format
@@ -322,6 +323,7 @@ select = [
     "PT", # flake8-pytest-style
     "RET", # flake8-return
     "RUF", # ruff
+    "SIM", # flake8-simplify
     "UP", # pyupgrade
     "TC", # flake8-type-checking
     "W", # pycodestyle

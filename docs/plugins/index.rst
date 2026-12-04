@@ -486,6 +486,11 @@ drop2beets_
 dsedivec_
     Has two plugins: ``edit`` and ``moveall``.
 
+beets-fdup_
+    Finds duplicate tracks by fuzzy matching fields such as artist and title, so
+    tracks whose tags differ still match. Labels versions such as live
+    recordings, remixes and remasters.
+
 beets-filetote_
     Helps bring non-music extra files, attachments, and artifacts during imports
     and CLI file manipulation actions (``beet move``, etc.).
@@ -530,6 +535,9 @@ beets-more_
 
 beets-mosaic_
     Generates a montage of a mosaic from cover art.
+
+beets-moreart_
+    Fetches back, spine, and disc art from various sources.
 
 beets-mpd-utils_
     Plugins to interface with MPD_. Comes with ``mpd_tracker`` (track play/skip
@@ -627,6 +635,8 @@ beets-youtube_
 
 .. _beets-describe: https://github.com/adamjakab/BeetsPluginDescribe
 
+.. _beets-fdup: https://github.com/RACGriffiths/beets-fdup
+
 .. _beets-filetote: https://github.com/gtronset/beets-filetote
 
 .. _beets-fillmissing: https://github.com/amiv1/beets-fillmissing
@@ -648,6 +658,8 @@ beets-youtube_
 .. _beets-jiosaavn: https://github.com/arsaboo/beets-jiosaavn
 
 .. _beets-more: https://forgejo.sny.sh/sun/beetsplug/src/branch/main/more
+
+.. _beets-moreart: https://github.com/jaedonswanson/beets-moreart
 
 .. _beets-mosaic: https://github.com/SusannaMaria/beets-mosaic
 
