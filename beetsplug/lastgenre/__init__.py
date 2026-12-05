@@ -52,6 +52,14 @@ class LastGenreCLIOpts(Protocol):
     album: bool
 
 
+def yaml_loader() -> type[Any]:
+    """Return libyaml's C loader when PyYAML was built with it.
+
+    The C loader parses the large genre tree about 10x faster.
+    """
+    return getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 # Canonicalization tree processing.
 
 
@@ -142,6 +150,8 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         if self.config["auto"]:
             self.import_stages = [self.imported]
 
+        self.yaml_loader = yaml_loader()
+        self._log.debug("Using YAML loader {}", self.yaml_loader.__name__)
         self.whitelist: Whitelist = self._load_whitelist()
         self.c14n_branches: CanonTree
         self.c14n_branches, self.canonicalize = self._load_c14n_tree()
@@ -203,7 +213,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         if c14n_filename:
             self._log.debug("Loading canonicalization tree {}", c14n_filename)
             with Path(c14n_filename).expanduser().open(encoding="utf-8") as f:
-                genres_tree = yaml.safe_load(f)
+                genres_tree = yaml.load(f, Loader=self.yaml_loader)
             flatten_tree(genres_tree, [], c14n_branches)
         return c14n_branches, canonicalize
 
@@ -287,7 +297,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         if aliases_config in (True, "", None):
             self._log.debug("Loading built-in aliases")
             with Path(ALIASES_FILE).open(encoding="utf-8") as f:
-                aliases_view.set(yaml.safe_load(f))
+                aliases_view.set(yaml.load(f, Loader=self.yaml_loader))
         elif not isinstance(aliases_config, dict):
             raise confuse.ConfigTypeError(
                 f"{self.config['aliases'].name} must be a dict or bool."

@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 import confuse
 import pytest
+import yaml
 
 from beets import plugins
 from beets.library import Album
@@ -1470,3 +1471,27 @@ class TestLastfmApiKey(PluginTestHelper):
         assert client.fetch(kind, obj) == ["rock"]
 
         getattr(client.network, method_name).assert_called_once_with(*args)
+
+
+class TestYamlLoader(PluginTestHelper):
+    plugin = "lastgenre"
+
+    class FakeCSafeLoader(yaml.SafeLoader):
+        """Stands in for libyaml's loader, which may not be installed."""
+
+    @pytest.mark.parametrize("has_c_loader", [True, False])
+    def test_loader(self, monkeypatch, has_c_loader):
+        """The C loader is used when available, else the pure Python one."""
+        if has_c_loader:
+            monkeypatch.setattr(yaml, "CSafeLoader", self.FakeCSafeLoader)
+            expected = self.FakeCSafeLoader
+        else:
+            monkeypatch.delattr(yaml, "CSafeLoader", raising=False)
+            expected = yaml.SafeLoader
+
+        with self.configure_plugin({"canonical": True}):
+            plugin = lastgenre.LastGenrePlugin()
+
+        assert plugin.yaml_loader is expected
+        assert plugin.c14n_branches
+        assert plugin.alias_patterns

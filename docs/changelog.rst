@@ -51,6 +51,8 @@ Other changes
   failure to set permissions only logs a warning. :bug:`6477`
 - :doc:`plugins/scrub`: Clarify that automatic scrubbing occurs during import
   and that the command can be used to clean files already in the library.
+- :doc:`plugins/lastgenre`: Load the genre tree and aliases with libyaml's
+  ``CSafeLoader`` when available, about 10x faster than the pure Python loader.
 
 2.15.0 (December 06, 2026)
 --------------------------
