@@ -169,11 +169,6 @@ class AutoBPMPlugin(BeetsPlugin):
         if start_bpm is not None:
             kwargs["start_bpm"] = start_bpm
 
-        if min_bpm is None:
-            min_bpm = self.config["min_bpm"].get(confuse.Optional(int))
-        if max_bpm is None:
-            max_bpm = self.config["max_bpm"].get(confuse.Optional(int))
-
         self._log.debug("beat_track kwargs: {}", dict(kwargs))
         if min_bpm is not None or max_bpm is not None:
             low = DEFAULT_MIN_BPM if min_bpm is None else min_bpm
