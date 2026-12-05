@@ -34,6 +34,8 @@ Other changes
 - Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
   disable moving: use ``-M`` as well when ``move`` is enabled in the
   configuration. :bug:`6190`
+- :doc:`plugins/lastgenre`: Load the genre tree and aliases with libyaml's
+  ``CSafeLoader`` when available, about 10x faster than the pure Python loader.
 
 2.15.0 (December 06, 2026)
 --------------------------
