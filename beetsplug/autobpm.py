@@ -128,8 +128,8 @@ class AutoBPMPlugin(BeetsPlugin):
             action="callback",
             callback=util.parse_positive_int,
             help=(
-                "Initial BPM guess for beat tracking "
-                "(overrides beat_track_kwargs.start_bpm)"
+                "Initial BPM guess (librosa default: 120); "
+                "overrides configured start_bpm)"
             ),
         )
         cmd.parser.add_option(
@@ -138,7 +138,11 @@ class AutoBPMPlugin(BeetsPlugin):
             dest="min_bpm",
             type="int",
             default=None,
-            help="Lowest BPM to consider (overrides min_bpm)",
+            help=(
+                "Lowest BPM to consider (overrides configured min_bpm; "
+                f"unset by default, {DEFAULT_MIN_BPM} if max_bpm is set; "
+                "takes precedence over start_bpm)"
+            ),
         )
         cmd.parser.add_option(
             "-M",
@@ -146,7 +150,11 @@ class AutoBPMPlugin(BeetsPlugin):
             dest="max_bpm",
             type="int",
             default=None,
-            help="Highest BPM to consider (overrides max_bpm)",
+            help=(
+                "Highest BPM to consider (overrides configured max_bpm; "
+                f"unset by default, {DEFAULT_MAX_BPM} if min_bpm is set; "
+                "takes precedence over start_bpm)"
+            ),
         )
         cmd.parser.add_limit_option()
         cmd.func = self.command
