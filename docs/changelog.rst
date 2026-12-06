@@ -13,9 +13,12 @@ Unreleased
     New features
     ~~~~~~~~~~~~
 
-..
-    Bug fixes
-    ~~~~~~~~~
+Bug fixes
+~~~~~~~~~
+
+- :ref:`move-cmd`: A filesystem error while moving or copying an item or album
+  is now reported and the command continues with the rest, instead of stopping
+  at the first file it cannot move. :bug:`1926`
 
 ..
     For plugin developers
