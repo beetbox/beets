@@ -1,4 +1,6 @@
+import os
 import shutil
+from pathlib import Path
 
 from beets import library
 from beets.test.helper import BeetsTestCase, IOMixin
@@ -133,3 +135,62 @@ class MoveTest(IOMixin, BeetsTestCase):
         old_path.unlink()
         self.i.move()
         assert self.i.filepath == old_path
+
+    def _add_other_item(self, name):
+        path = self.lib_path / name
+        shutil.copy(self.resource_path, path)
+        item = library.Item.from_path(path)
+        item.comp = False
+        item.artist = item.albumartist = "other artist"
+        self.lib.add(item)
+        return item
+
+    def _block_destination(self, item):
+        """Put a file where the item's destination directory has to go."""
+        relative = os.fsdecode(item.destination(relative_to_libdir=True))
+        blocker = self.otherdir / Path(relative).parts[0]
+        blocker.touch()
+        return blocker
+
+    def test_move_item_error_does_not_stop_other_items(self):
+        other = self._add_other_item("srcfile2")
+        self._block_destination(self.i)
+
+        with self.assertLogs("beets", level="ERROR") as logs:
+            self.run_command("move", "-d", str(self.otherdir))
+
+        assert any("error moving item" in line for line in logs.output)
+        self.i.load()
+        assert self.i.filepath == self.initial_item_path
+        assert self.i.filepath.exists()
+        other.load()
+        assert other.filepath.is_relative_to(self.otherdir)
+        assert other.filepath.exists()
+
+    def test_move_album_error_does_not_stop_other_albums(self):
+        other = self._add_other_item("srcfile2")
+        other_album = self.lib.add_album([other])
+        self._block_destination(self.i)
+
+        with self.assertLogs("beets", level="ERROR") as logs:
+            self.run_command("move", "-a", "-d", str(self.otherdir))
+
+        assert any("error moving album" in line for line in logs.output)
+        self.i.load()
+        assert self.i.filepath == self.initial_item_path
+        other_album.load()
+        moved = other_album.items().get()
+        assert moved.filepath.is_relative_to(self.otherdir)
+        assert moved.filepath.exists()
+
+    def test_copy_item_error_does_not_stop_other_items(self):
+        other = self._add_other_item("srcfile2")
+        self._block_destination(self.i)
+
+        with self.assertLogs("beets", level="ERROR") as logs:
+            self.run_command("move", "-c", "-d", str(self.otherdir))
+
+        assert any("error copying item" in line for line in logs.output)
+        other.load()
+        assert other.filepath.is_relative_to(self.otherdir)
+        assert (self.lib_path / "srcfile2").exists()

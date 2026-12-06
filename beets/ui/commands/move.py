@@ -7,7 +7,13 @@ from typing import TYPE_CHECKING, Literal, Protocol
 
 from beets import logging, ui
 from beets.exceptions import UserError
-from beets.util import MoveOperation, displayable_path, normpath, syspath
+from beets.util import (
+    FilesystemError,
+    MoveOperation,
+    displayable_path,
+    normpath,
+    syspath,
+)
 from beets.util.diff import colordiff
 
 if TYPE_CHECKING:
@@ -125,17 +131,26 @@ def move_objects(
         for obj in selected_objs:
             log.debug("moving: {.filepath}", obj)
 
-            if opts.export:
-                # Copy without affecting the database.
-                obj.move(
-                    operation=MoveOperation.COPY, basedir=dest, store=False
-                )
-            else:
-                # Ordinary move/copy: store the new path.
-                if copy:
+            # One file that can't be moved should not stop the whole command.
+            try:
+                if opts.export:
+                    # Copy without affecting the database.
+                    obj.move(
+                        operation=MoveOperation.COPY, basedir=dest, store=False
+                    )
+                elif copy:
+                    # Ordinary move/copy: store the new path.
                     obj.move(operation=MoveOperation.COPY, basedir=dest)
                 else:
                     obj.move(operation=MoveOperation.MOVE, basedir=dest)
+            except FilesystemError as exc:
+                log.error(
+                    "error {} {} {.filepath}: {}",
+                    action.lower(),
+                    entity,
+                    obj,
+                    exc,
+                )
 
 
 def isitemmoved(dest: bytes | None, item: Item) -> bool:
