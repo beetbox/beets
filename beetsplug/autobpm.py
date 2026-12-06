@@ -160,17 +160,15 @@ class AutoBPMPlugin(BeetsPlugin):
         cmd.func = self.command
         return [cmd]
 
-    def beat_track_kwargs(
-        self,
-        start_bpm: int | None = None,
-        min_bpm: int | None = None,
-        max_bpm: int | None = None,
-    ) -> BeatTrackKwargs:
+    def beat_track_kwargs(self) -> BeatTrackKwargs:
         """Combine the configured beat_track kwargs with CLI overrides.
 
         A min/max range becomes a uniform tempo prior, which librosa uses
         instead of the start_bpm based one.
         """
+        start_bpm = self.config["start_bpm"].get(confuse.Optional(int))
+        min_bpm = self.config["min_bpm"].get(confuse.Optional(int))
+        max_bpm = self.config["max_bpm"].get(confuse.Optional(int))
         kwargs = cast(
             BeatTrackKwargs, self.config["beat_track_kwargs"].flatten()
         )
@@ -210,11 +208,7 @@ class AutoBPMPlugin(BeetsPlugin):
     def calculate_bpm(self, items: Iterable[Item], write: bool = False) -> None:
         force = self.config["force"].get(bool)
         quiet = self.config["quiet"].get(bool)
-        kwargs = self.beat_track_kwargs(
-            start_bpm=self.config["start_bpm"].get(confuse.Optional(int)),
-            min_bpm=self.config["min_bpm"].get(confuse.Optional(int)),
-            max_bpm=self.config["max_bpm"].get(confuse.Optional(int)),
-        )
+        kwargs = self.beat_track_kwargs()
 
         for item in items:
             path = item.filepath
