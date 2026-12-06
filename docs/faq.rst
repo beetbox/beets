@@ -229,6 +229,26 @@ If you've already moved your music *outside* of beets, you have a few options:
   -AWC``.
 - Resort to manually modifying the SQLite database (not recommended).
 
+.. _disable-plugins:
+
+…temporarily disable plugins?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To disable specific plugins for one command, pass a comma-separated list to
+``--disable-plugins`` (or ``-P``). For example::
+
+    beet --disable-plugins convert,fetchart import ~/Music
+
+To disable all plugins until you change the configuration again, set
+``plugins`` to an empty list in your
+:doc:`configuration file </reference/config>`:
+
+.. code-block:: yaml
+
+    plugins: []
+
+Keep a copy of your previous plugin list if you want to restore it later.
+
 Why does beets…
 ---------------
 
