@@ -250,6 +250,10 @@ Other changes
 - Beets now requires Python 3.11.5 or later. Every fixed release of
   ``soupsieve`` (3.0.2 and up) needs it, so with 3.11.0 to 3.11.4 still
   supported the lockfile kept a vulnerable ``soupsieve`` for those versions.
+- :doc:`plugins/lastgenre`: Load the genre tree and aliases with libyaml's
+  ``CSafeLoader`` when available, about 10x faster than the pure Python loader.
+  The tree is parsed at every ``beet`` start, which with a large custom
+  ``canonical`` tree (12,000 lines) took a third of a second.
 
 - :doc:`plugins/spotify`: Correct the ``spotifysync`` long option to
   ``--force`` and document selecting tracks with a query.
