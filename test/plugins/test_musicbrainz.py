@@ -881,6 +881,47 @@ class TestMusicBrainzPlugin(MusicBrainzPluginTestMixin):
             **expected_additional_criteria,
         }
 
+    @pytest.mark.parametrize(
+        "plugin_config, item, expected",
+        [
+            _p({}, Item(), False, id="no metadata"),
+            _p(
+                {"extra_tags": ["catalognum"]},
+                Item(catalognum="ABC 123"),
+                True,
+                id="catalog number",
+            ),
+            _p(
+                {"extra_tags": ["barcode"]},
+                Item(barcode="0123456789012"),
+                True,
+                id="barcode",
+            ),
+            _p(
+                {"extra_tags": ["catalognum"]},
+                Item(),
+                False,
+                id="catalognum enabled but empty",
+            ),
+            _p(
+                {"extra_tags": ["tracks", "year", "label"]},
+                Item(year=2020, label="abc"),
+                False,
+                id="extra tags that are not identifying",
+            ),
+        ],
+    )
+    def test_has_search_terms_without_artist_and_album(
+        self, mb, item, expected
+    ):
+        assert mb.has_search_terms("album", [item], "", "") is expected
+
+    def test_has_search_terms_for_track_ignores_extra_tags(self, mb):
+        self.config[self.plugin]["extra_tags"] = ["catalognum"]
+        item = Item(catalognum="ABC 123")
+
+        assert mb.has_search_terms("track", [item], "", "") is False
+
     def test_item_candidates(self, monkeypatch, mb):
         monkeypatch.setattr(
             "beetsplug._utils.musicbrainz.MusicBrainzAPI.get_json",
