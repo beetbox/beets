@@ -442,6 +442,22 @@ class SearchApiMetadataSourcePlugin(
         self._log.debug("Found {} result(s)", len(response_data))
         return response_data
 
+    def has_search_terms(
+        self,
+        query_type: QueryType,
+        items: Sequence[Item],
+        artist: str,
+        name: str,
+    ) -> bool:
+        """Return whether there is enough metadata to run a search.
+
+        A search with neither an artist nor an album or track name only
+        returns unrelated results, so it is skipped by default. Plugins
+        that can search on other metadata (a catalog number, for example)
+        can override this.
+        """
+        return bool(artist.strip() or name.strip())
+
     def _get_candidates(
         self, query_type: QueryType, *args, **kwargs
     ) -> Sequence[R]:
@@ -455,11 +471,19 @@ class SearchApiMetadataSourcePlugin(
     def candidates(
         self, items: Sequence[Item], artist: str, album: str, va_likely: bool
     ) -> Iterable[AlbumInfo]:
+        if not self.has_search_terms("album", items, artist, album):
+            self._log.debug("Skipping album search: no artist or album name")
+            return ()
+
         results = self._get_candidates("album", items, artist, album, va_likely)
         return filter(None, self.albums_for_ids(r["id"] for r in results))
 
     def item_candidates(
         self, item: Item, artist: str, title: str
     ) -> Iterable[TrackInfo]:
+        if not self.has_search_terms("track", [item], artist, title):
+            self._log.debug("Skipping track search: no artist or title")
+            return ()
+
         results = self._get_candidates("track", [item], artist, title, False)
         return filter(None, self.tracks_for_ids(r["id"] for r in results))

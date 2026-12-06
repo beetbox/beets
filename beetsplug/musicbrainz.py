@@ -742,6 +742,28 @@ class MusicBrainzPlugin(
 
         return criteria
 
+    def has_search_terms(
+        self,
+        query_type: QueryType,
+        items: Sequence[Item],
+        artist: str,
+        name: str,
+    ) -> bool:
+        """Also search when ``extra_tags`` include a barcode or catalog number.
+
+        Either one can find the right release even when the files have no
+        artist or album tags. Other extra tags, like the track count or
+        year, match too many releases to search on alone.
+        """
+        if super().has_search_terms(query_type, items, artist, name):
+            return True
+
+        if query_type != "album":
+            return False
+
+        tags = {"barcode", "catalognum"} & self.extra_mb_field_by_tag.keys()
+        return any(item.get(tag) for item in items for tag in tags)
+
     def get_search_query_with_filters(
         self,
         query_type: QueryType,

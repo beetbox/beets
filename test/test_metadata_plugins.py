@@ -7,6 +7,8 @@ import pytest
 import requests
 
 from beets import metadata_plugins
+from beets.autotag.hooks import AlbumInfo, TrackInfo
+from beets.library import Item
 from beets.test.helper import PluginMixin
 
 
@@ -151,6 +153,82 @@ class TestSearchApiMetadataSourcePlugin(PluginMixin):
         config["raise_on_error"] = True
 
         assert search_plugin._search_api("track", "", {}) == ()
+
+
+class TestSearchApiSkipsSearchWithoutMetadata(PluginMixin):
+    """A search needs an artist or a name, or it returns random results.
+
+    See https://github.com/beetbox/beets/issues/4640.
+    """
+
+    plugin = "none"
+    preload_plugin = False
+
+    class CountingSearchPlugin(
+        metadata_plugins.SearchApiMetadataSourcePlugin[
+            metadata_plugins.IDResponse
+        ]
+    ):
+        """Builds a non-empty query (like Spotify does) for any input."""
+
+        def __init__(self):
+            super().__init__()
+            self.searches = 0
+
+        def get_search_query_with_filters(
+            self, query_type, items, artist, name, va_likely
+        ):
+            return f'{query_type}:"{name}" artist:"{artist}"', {}
+
+        def get_search_response(self, params):
+            self.searches += 1
+            return [{"id": "1"}]
+
+        def album_for_id(self, album_id):
+            return AlbumInfo(tracks=[], album_id=album_id)
+
+        def track_for_id(self, track_id):
+            return TrackInfo(track_id=track_id)
+
+    @pytest.fixture
+    def search_plugin(self):
+        return self.CountingSearchPlugin()
+
+    @pytest.mark.parametrize("artist, album", [("", ""), (" ", "  ")])
+    def test_album_search_skipped_without_artist_and_album(
+        self, search_plugin, artist, album
+    ):
+        assert (
+            list(search_plugin.candidates([Item()], artist, album, False)) == []
+        )
+        assert search_plugin.searches == 0
+
+    def test_track_search_skipped_without_artist_and_title(self, search_plugin):
+        assert list(search_plugin.item_candidates(Item(), "", "")) == []
+        assert search_plugin.searches == 0
+
+    @pytest.mark.parametrize(
+        "artist, album", [("Artist", ""), ("", "Album"), ("Artist", "Album")]
+    )
+    def test_album_search_runs_with_artist_or_album(
+        self, search_plugin, artist, album
+    ):
+        assert (
+            len(list(search_plugin.candidates([Item()], artist, album, False)))
+            == 1
+        )
+        assert search_plugin.searches == 1
+
+    @pytest.mark.parametrize(
+        "artist, title", [("Artist", ""), ("", "Title"), ("Artist", "Title")]
+    )
+    def test_track_search_runs_with_artist_or_title(
+        self, search_plugin, artist, title
+    ):
+        assert (
+            len(list(search_plugin.item_candidates(Item(), artist, title))) == 1
+        )
+        assert search_plugin.searches == 1
 
 
 def test_albums_for_ids_calls_each_plugin_once(monkeypatch):

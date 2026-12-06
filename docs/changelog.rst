@@ -13,9 +13,14 @@ Unreleased
     New features
     ~~~~~~~~~~~~
 
-..
-    Bug fixes
-    ~~~~~~~~~
+Bug fixes
+~~~~~~~~~
+
+- Import: :doc:`plugins/spotify`, :doc:`plugins/deezer` and
+  :doc:`plugins/discogs` no longer search for candidates when an album or track
+  has neither an artist nor an album or track name, since such a search only
+  returns unrelated releases. With ``extra_tags``, :doc:`plugins/musicbrainz`
+  still searches when a barcode or catalog number is available. :bug:`4640`
 
 ..
     For plugin developers
