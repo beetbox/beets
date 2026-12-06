@@ -157,10 +157,11 @@ be used for music discovery.
 The ``spotify`` plugin provides an additional command ``spotifysync`` to obtain
 these track attributes from Spotify:
 
-- ``beet spotifysync [-f] [-l LIMIT] [QUERY...]``: obtain popularity and
-  audio features information for matching tracks. With no query, the command
-  selects all tracks in the library. For example, to select tracks by an
-  artist::
+- ``beet spotifysync [-f] [-l LIMIT] [QUERY...]``: obtain popularity and audio
+  features information for matching tracks. With no query, the command selects
+  all tracks in the library. For example, to select tracks by an artist:
+
+  ::
 
       beet spotifysync artist:Radiohead
 
@@ -168,8 +169,8 @@ these track attributes from Spotify:
   populated. Use ``-f`` or ``--force`` to download the data again.
 
   The command only fetches information for tracks with Spotify track
-  identifiers. These identifiers are added during import when Spotify is
-  chosen as the tag source.
+  identifiers. These identifiers are added during import when Spotify is chosen
+  as the tag source.
 
   In addition to ``popularity``, the command currently sets these audio features
   for all tracks with a Spotify track ID:
