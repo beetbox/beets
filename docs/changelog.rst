@@ -15,6 +15,8 @@ been dropped.
 New features
 ~~~~~~~~~~~~
 
+- Add an item ``mood`` field synchronized with media tags. Existing flexible
+  ``mood`` values are not migrated to the new field.
 - :ref:`tunique` (``%tunique{}``): New path template function to disambiguate
   tracks within the same album that share the same title (e.g., identical-titled
   tracks on different discs). It has the same arguments as :ref:`%aunique

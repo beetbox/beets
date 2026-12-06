@@ -222,6 +222,19 @@ class ModifyTest(ModifyHelper, BeetsTestCase):
         mediafile = MediaFile(item.filepath)
         assert mediafile.initial_key == "C#m"
 
+    def test_write_mood_tag(self):
+        self.modify("mood=Happy")
+        item = self.lib.items().get()
+        assert item.mood == "Happy"
+        assert MediaFile(item.filepath).mgfile["TMOO"].text == ["Happy"]
+
+        item.mood = ""
+        item.read()
+        assert item.mood == "Happy"
+
+        self.modify("mood!")
+        assert MediaFile(item.filepath).mood is None
+
     def test_set_flexattr(self):
         self.modify("flexattr=testAttr")
         item = self.lib.items().get()
@@ -276,6 +289,19 @@ class ModifyTest(ModifyHelper, BeetsTestCase):
         )
         assert query == ["title:foo=bar"]
         assert mods == {"title": ModifyOperation(None, "newTitle")}
+
+
+class TestMoodFormats(ModifyHelper, TestHelper):
+    @pytest.mark.parametrize("file_format", ["FLAC", "M4A"])
+    def test_write_mood(self, file_format):
+        item = self.add_item_fixture(format=file_format)
+        self.modify("--nowrite", "--nomove", "mood=Happy")
+        assert MediaFile(item.filepath).mood is None
+
+        self.run_command("write")
+        assert MediaFile(item.filepath).mood == "Happy"
+        item.read()
+        assert item.mood == "Happy"
 
 
 class TestMultiValue(ModifyHelper, TestHelper):
