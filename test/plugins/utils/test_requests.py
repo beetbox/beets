@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 
-from beetsplug._utils.requests import RateLimitAdapter
+from beetsplug._utils.requests import RateLimitAdapter, TimeoutAndRetrySession
 
 
 def _prepared_request(
@@ -41,3 +41,16 @@ class TestRateLimitAdapter:
 
         assert sleep_mock.call_count == 1
         assert sleep_mock.call_args.args[0] == pytest.approx(expected_sleep)
+
+
+class TestTimeoutAndRetrySession:
+    def test_genius_has_its_own_slower_rate_limit(self):
+        session = TimeoutAndRetrySession()
+
+        genius = session.get_adapter("https://api.genius.com/search?q=abc")
+        other = session.get_adapter("https://example.com/")
+
+        assert isinstance(genius, RateLimitAdapter)
+        assert isinstance(other, RateLimitAdapter)
+        assert genius is not other
+        assert genius.rate_limit > other.rate_limit
