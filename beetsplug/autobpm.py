@@ -175,7 +175,6 @@ class AutoBPMPlugin(BeetsPlugin):
         if start_bpm is not None:
             kwargs["start_bpm"] = start_bpm
 
-        self._log.debug("beat_track kwargs: {}", dict(kwargs))
         if min_bpm is not None or max_bpm is not None:
             low = DEFAULT_MIN_BPM if min_bpm is None else min_bpm
             high = DEFAULT_MAX_BPM if max_bpm is None else max_bpm
@@ -192,6 +191,7 @@ class AutoBPMPlugin(BeetsPlugin):
                 )
             self._log.debug("restricting BPM to {}-{}", low, high)
             kwargs["prior"] = scipy.stats.uniform(loc=low, scale=high - low)
+        self._log.debug("beat_track kwargs: {}", dict(kwargs))
         return kwargs
 
     def command(
