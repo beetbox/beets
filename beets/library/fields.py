@@ -74,6 +74,7 @@ TYPE_BY_FIELD: dict[str, types.Type] = {
     "mb_trackid": types.STRING,
     "mb_workid": types.STRING,
     "media": types.STRING,
+    "mood": types.STRING,
     "month": types.PaddedInt(2),
     "mtime": types.DATE,
     "original_day": types.PaddedInt(2),
