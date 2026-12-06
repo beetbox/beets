@@ -59,6 +59,10 @@ New features
   can now use the ``lrclib.url`` option in the configuration file. :bug:`7118`
 - :doc:`plugins/autobpm`: Add ``-b``/``--start-bpm`` option to override
   ``beat_track_kwargs.start_bpm`` from the command line.
+- :doc:`plugins/lyrics`: Lyrics can be written to ``.lrc`` and ``.txt`` files
+  next to the tracks (``write_files``, ``--write-files``) for players that
+  expect them there, and ``remove_embedded`` deletes the lyrics tags afterwards
+  so that the lyrics end up in a single place. :bug:`6396`
 
 Bug fixes
 ~~~~~~~~~
