@@ -15,6 +15,7 @@ New features
 - :doc:`plugins/fromfilename`: Guess folder fields, add custom patterns, and
   parse vinyl indices. :bug:`1554` :bug:`1400` :bug:`541`
 - :doc:`plugins/fromfilename`: Respect ``group-album``/``group-tracks`` flags.
+- :doc:`plugins/fromfilename`: Add UI prompt to toggle plugin during import.
 
 Bug fixes
 ~~~~~~~~~
