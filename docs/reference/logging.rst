@@ -30,8 +30,8 @@ file:
 
 .. note::
 
-    Invalid logging modes will be ignored, and beets will fall back to the
-    default mode.
+    An unknown mode is an error. Beets stops and names the mode it could not
+    find instead of falling back to the default.
 
 Built-in modes
 --------------
@@ -136,6 +136,11 @@ Nothing but the ``--logging`` argument changes between them.
 
 Custom modes
 ------------
+
+.. note::
+
+    This section is for internal use and discussion only right now. Whether to
+    keep or remove it can be decided later.
 
 While the built-in modes should cover most use cases, having more control over
 the logging configuration can be useful. Beets allows you to define custom
