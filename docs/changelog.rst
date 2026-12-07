@@ -19,6 +19,10 @@ Bug fixes
 - :doc:`plugins/musicbrainz`: Fix the deprecated ``searchlimit`` option being
   ignored since 2.4.0. It now works again and shows a deprecation warning.
   :bug:`7231`
+- :doc:`plugins/bareasc`: Fix a crash when a bare-ASCII (``#``) query reaches a
+  row with a ``NULL`` value in one of the searched columns. The ``unidecode``
+  SQLite function now passes ``NULL`` through instead of raising, which
+  previously surfaced as a ``DBCustomFunctionError``.
 
 ..
     For plugin developers
