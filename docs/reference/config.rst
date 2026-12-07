@@ -1286,6 +1286,23 @@ fact, just shorthand for the explicit queries ``singleton:true`` and
 ``comp:true``. In contrast, ``default`` is special and has no query equivalent:
 the ``default`` format is only used if no queries match.
 
+Some tools that generate YAML (for example, Nix Home Manager) do not preserve
+the order of mapping keys. To make the order explicit, ``paths`` can also be
+written as a list of ``query``/``template`` entries, which are tested in list
+order:
+
+.. code-block:: yaml
+
+    paths:
+        - query: albumtype:soundtrack label:Varèse
+          template: Soundtracks/Varèse/$album/$track $title
+        - query: albumtype:soundtrack
+          template: Soundtracks/$album/$track $title
+
+The special ``default``, ``comp``, and ``singleton`` queries can be used in the
+list as well. Any of them that the list does not define keep their default
+values.
+
 Configuration Location
 ----------------------
 
