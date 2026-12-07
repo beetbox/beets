@@ -19,6 +19,7 @@ RE_TRACK_INFO = re.compile(
     r"""
     (?P<disc>\d+(?=[\.\-_]\d))?  # a disc must be followed by punctuation and a digit
     [\.\-]{,1}  # disc punctuation
+    (?P<track_prefix>track[\s_-]*(?=\d))?  # optional "track" prefix before track number
     (?P<track>\d+)?  # match the track number
     [\.\-_\s]*  # artist separators
     (?P<artist>.+?(?=(?:[\s_]*?[\.\-]|[\s_]+by[\s_]+).+))?  # depends on title existing
@@ -125,11 +126,16 @@ class FromFilenamePlugin(BeetsPlugin):
             matches["title"] = matches["artist"]
             matches["artist"] = artist
         del matches["by"]
+        track_prefix = matches.pop("track_prefix")
         # if all fields except track are none
         # set title to track - we can't be sure if it's the
         # index or track number
         if set(matches.values()) == {None, matches["track"]}:
-            matches["title"] = matches["track"]
+            matches["title"] = (
+                f"{track_prefix}{matches['track']}"
+                if track_prefix
+                else matches["track"]
+            )
 
         return matches
 

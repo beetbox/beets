@@ -82,6 +82,22 @@ class Task:
             "Title",
             {"disc": None, "track": None, "artist": None, "title": "Title"},
         ),
+        (
+            "track01",
+            {"disc": None, "track": "01", "artist": None, "title": "track01"},
+        ),
+        (
+            "track 2",
+            {"disc": None, "track": "2", "artist": None, "title": "track 2"},
+        ),
+        (
+            "track 01 - Title",
+            {"disc": None, "track": "01", "artist": None, "title": "Title"},
+        ),
+        (
+            "track 01 - Artist - Title",
+            {"disc": None, "track": "01", "artist": "Artist", "title": "Title"},
+        ),
     ],
 )
 def test_parse_track_info(text, matchgroup):
@@ -137,6 +153,10 @@ def test_parse_track_info(text, matchgroup):
         (
             ("/tmp/Song One.m4a", 0, "", "Song One"),
             ("/tmp/Song Two.m4a", 0, "", "Song Two"),
+        ),
+        (
+            ("/tmp/track01.m4a", 1, "", "track01"),
+            ("/tmp/track 2.m4a", 2, "", "track 2"),
         ),
     ],
 )
