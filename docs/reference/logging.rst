@@ -169,6 +169,39 @@ options as described in the `Python logging documentation
                 level: DEBUG
                 handlers: [console]
 
+Logger entries take priority over ``root``, so a mode can raise the level for a
+single subsystem and leave everything else at its default. This mode prints
+debug output for the MusicBrainz plugin only:
+
+.. code-block:: yaml
+    :caption: config.yaml: Debug one plugin, warnings everywhere else
+
+    logging: musicbrainz-debug
+
+    logging_modes:
+        musicbrainz-debug:
+            version: 1
+            formatters:
+                plain:
+                    format: "%(name)s: %(message)s"
+
+            handlers:
+                console:
+                    class: logging.StreamHandler
+                    formatter: plain
+                    stream: ext://sys.stdout
+
+            root:
+                level: WARNING
+                handlers: [console]
+
+            loggers:
+                beets.musicbrainz:
+                    level: DEBUG
+
+A logger that is not given its own ``handlers`` propagates its records to the
+ones further up, i.e. ending at ``root``.
+
 Writing log messages
 --------------------
 
