@@ -202,6 +202,58 @@ debug output for the MusicBrainz plugin only:
 A logger that is not given its own ``handlers`` propagates its records to the
 ones further up, i.e. ending at ``root``.
 
+Logging to a file
+~~~~~~~~~~~~~~~~~
+
+The same dictionary can send a full log to a file while keeping the terminal
+quiet. This mode writes everything from ``DEBUG`` upwards to
+``/home/user/beets.log`` and only warnings to the console:
+
+.. code-block:: yaml
+    :caption: config.yaml: Full log on disk, warnings on the terminal
+
+    logging: logfile
+
+    logging_modes:
+        logfile:
+            version: 1
+            formatters:
+                plain:
+                    format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
+            handlers:
+                console:
+                    class: logging.StreamHandler
+                    level: WARNING
+                    formatter: plain
+                logfile:
+                    class: logging.handlers.RotatingFileHandler
+                    level: DEBUG
+                    formatter: plain
+                    filename: /home/user/beets.log
+                    maxBytes: 10485760
+                    backupCount: 3
+                    encoding: utf-8
+
+            root:
+                level: DEBUG
+                handlers: [console, logfile]
+
+Both handlers hang off ``root`` and filter on their own level, so the file gets
+every record beets produces while the terminal shows warnings and errors only.
+To watch it while a command runs, use a second terminal:
+
+.. code-block:: console
+
+    $ tail -f /home/user/beets.log
+
+.. note::
+
+    Rotation, size and retention are handled by the handler. See
+    `RotatingFileHandler
+    <https://docs.python.org/3/library/logging.handlers.html#logging.handlers.RotatingFileHandler>`_
+    for more information.
+
 Writing log messages
 --------------------
 
