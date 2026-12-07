@@ -2675,6 +2675,17 @@ class TestMpeglayerWavImport(AsIsImporterMixin, ImportHelper):
         self.run_asis_importer()
         assert dest.exists()
 
+    def test_remux_mpeglayer3_wav_existing_mp3_extension(self):
+        """A MPEGLAYER3 WAV file named .mp3 is remuxed and imported, not deleted."""
+        src = _common.RSRC / "mpeglayer3.wav"
+        dest = self.import_path / "mpeglayer3.mp3"
+        shutil.copy(src, syspath(dest))
+
+        self.run_asis_importer()
+        assert dest.exists()
+        assert not dest.read_bytes().startswith(b"RIFF")
+        assert len(self.lib.items()) == 2
+
 
 class TestDuplicateKeysUseLibraryFieldNames(BeetsTestCase):
     """Duplicate detection of applied matches must see library field names.
