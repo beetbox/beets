@@ -3,6 +3,7 @@ from __future__ import annotations
 import inspect
 import os
 import sys
+import tempfile
 from typing import TYPE_CHECKING
 
 import pytest
@@ -171,6 +172,21 @@ class _CurrentStderrHandler(logging.StreamHandler):  # type: ignore[type-arg]
     @stream.setter
     def stream(self, stream: TextIO) -> None:
         pass
+
+
+@pytest.fixture(autouse=True, scope="session")
+def isolate_tempdir(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Give each test process its own system temporary directory.
+
+    Some modules keep files in a shared ``<tmp>/beets/<module>`` directory,
+    which tests remove on teardown. With ``pytest-xdist``, a test in one
+    worker could otherwise remove files that a test in another worker is
+    still using.
+    """
+    tempdir = tmp_path_factory.mktemp("tmp", numbered=False)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tempfile, "tempdir", str(tempdir))
+        yield
 
 
 @pytest.fixture(autouse=True)
