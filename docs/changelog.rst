@@ -13,9 +13,13 @@ Unreleased
     New features
     ~~~~~~~~~~~~
 
-..
-    Bug fixes
-    ~~~~~~~~~
+Bug fixes
+~~~~~~~~~
+
+- :doc:`plugins/bareasc`: Fix a crash when a bare-ASCII (``#``) query reaches a
+  row with a ``NULL`` value in one of the searched columns. The ``unidecode``
+  SQLite function now passes ``NULL`` through instead of raising, which
+  previously surfaced as a ``DBCustomFunctionError``.
 
 ..
     For plugin developers
