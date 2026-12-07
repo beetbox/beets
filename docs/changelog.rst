@@ -16,6 +16,7 @@ New features
   parse vinyl indices. :bug:`1554` :bug:`1400` :bug:`541`
 - :doc:`plugins/fromfilename`: Respect ``group-album``/``group-tracks`` flags.
 - :doc:`plugins/fromfilename`: Add UI prompt to toggle plugin during import.
+- :doc:`plugins/fromfilename`: Write found tags on as-is imports. :bug:`5413`
 
 Bug fixes
 ~~~~~~~~~
