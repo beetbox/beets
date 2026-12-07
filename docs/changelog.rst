@@ -21,9 +21,11 @@ Unreleased
     For plugin developers
     ~~~~~~~~~~~~~~~~~~~~~
 
-..
-    Other changes
-    ~~~~~~~~~~~~~
+Other changes
+~~~~~~~~~~~~~
+
+- :doc:`plugins/scrub`: Clarify that automatic scrubbing occurs during import
+  and that the command can be used to clean files already in the library.
 
 2.15.0 (December 06, 2026)
 --------------------------

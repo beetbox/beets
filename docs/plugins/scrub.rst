@@ -3,24 +3,25 @@ Scrub Plugin
 
 The ``scrub`` plugin lets you remove extraneous metadata from files' tags. If
 you'd prefer never to see crufty tags that come from other tools, the plugin can
-automatically remove all non-beets-tracked tags whenever a file's metadata is
-written to disk by removing the tag entirely before writing new data. The plugin
-also provides a command that lets you manually remove files' tags.
+automatically remove all non-beets-tracked tags during import by removing the
+tag entirely before writing new data. The plugin also provides a command that
+lets you manually remove tags from files already in your library.
 
 Automatic Scrubbing
 -------------------
 
-To automatically remove files' tags before writing new ones, enable ``scrub``
-plugin in your configuration (see :ref:`using-plugins`) and install ``beets``
-with ``scrub`` extra
+To automatically remove files' tags before writing new ones during import,
+enable ``scrub`` in your configuration (see :ref:`using-plugins`) and install
+``beets`` with the ``scrub`` extra:
 
 .. code-block:: bash
 
     pip install "beets[scrub]"
 
-When importing new files (with ``import.write`` turned on) or modifying files'
-tags with the ``beet modify`` command, beets will first strip all types of tags
-entirely and then write the database-tracked metadata to the file.
+When importing new files (with ``import.write`` turned on), beets will first
+strip all types of tags entirely and then write the database-tracked metadata to
+the file. Automatic scrubbing does not occur for later tag writes, such as those
+made by ``beet modify``.
 
 This behavior can be disabled with the ``auto`` config option (see below).
 
