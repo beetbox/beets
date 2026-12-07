@@ -13,9 +13,12 @@ Unreleased
     New features
     ~~~~~~~~~~~~
 
-..
-    Bug fixes
-    ~~~~~~~~~
+Bug fixes
+~~~~~~~~~
+
+- :ref:`import-cmd`: Prevent ``remux_mp3_in_wav`` from deleting files that
+  already have a ``.mp3`` extension after extracting the MP3 stream in place.
+  :bug:`6748`
 
 ..
     For plugin developers
@@ -82,9 +85,6 @@ New features
 Bug fixes
 ~~~~~~~~~
 
-- :ref:`import-cmd`: Prevent ``remux_mp3_in_wav`` from deleting files that
-  already have a ``.mp3`` extension after extracting the MP3 stream in place.
-  :bug:`6748`
 - Import: ``duplicate_keys`` that use library field names such as ``mb_albumid``
   or ``mb_trackid`` now detect duplicates when a metadata-source match is
   applied, instead of treating the key as missing. :bug:`7067`
