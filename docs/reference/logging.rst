@@ -36,36 +36,56 @@ file:
 Built-in modes
 --------------
 
-Beets ships with several built-in logging modes. The following table summarizes
-the available modes and their characteristics:
+Beets ships with several built-in logging modes. The following sections describe
+the available modes and show what their output looks like.
+
+The four samples below show one import, seen through each mode: an album in
+``~/music/in/endangered`` (Black Sun Empire, *Endangered Species: Part Three*)
+together with ``~/music/in/broken``, a folder that holds no readable audio file.
+Nothing but the ``--logging`` argument changes between them.
 
 .. conf:: legacy
 
     Replicates the logging behavior of beets versions prior to 3.0. Messages are emitted
     as plain text with minimal formatting.
 
-
     .. code-block:: console
 
-        <plugin>: <message>
-        TODO Add a real output
+        $ beet --logging legacy import ~/music/in/broken ~/music/in/endangered
+        No files imported from /home/user/music/in/broken
+        Looking up: /home/user/music/in/endangered
+        Tagging Black Sun Empire - Endangered Species: Part Three
+        musicbrainz: Found 5 result(s)
+        ...
+        Candidate: Black Sun Empire - Endangered Species: Part Three (30c5a8b8…) from MusicBrainz
+        Success. Distance: 0.37
+        Evaluating 5 candidates.
+        0 of 4 items replaced
+
+    This is the same import as in the next samples, only without the level and
+    logger prefix they add.
 
 .. conf:: verbose
 
-     The default logging mode for ``beets>=v3.0.0``.
+    The default logging mode for ``beets>=v3.0.0``.
 
-     This mode explains what beets is doing in a more explicit way than
-     ``legacy``, including key decisions such as matching, tagging, and
-     file operations, without exposing full internal debug information.
+    Every record carries its level and logger name, so the origin of a message
+    is visible at a glance. This mode covers the key decisions beets makes
+    during matching, tagging, and file operations without exposing full internal
+    debug information.
 
-     .. code-block:: console
+    .. code-block:: console
 
-         [<level:Info+>] <logger>: <message>
-         TODO Add a real output
-
-
-    It provides more insight into what beets is doing while keeping output concise
-    enough for everyday use.
+        $ beet --logging verbose import ~/music/in/broken ~/music/in/endangered
+        [WARNING] beets: No files imported from /home/user/music/in/broken
+        [INFO] beets: Looking up: /home/user/music/in/endangered
+        [INFO] beets: Tagging Black Sun Empire - Endangered Species: Part Three
+        [INFO] beets.musicbrainz: Found 5 result(s)
+        ...
+        [INFO] beets: Candidate: Black Sun Empire - Endangered Species: Part Three (30c5a8b8…) from MusicBrainz
+        [INFO] beets: Success. Distance: 0.37
+        [INFO] beets: Evaluating 5 candidates.
+        [INFO] beets: 0 of 4 items replaced
 
 .. conf:: quiet
 
@@ -76,20 +96,40 @@ the available modes and their characteristics:
 
     .. code-block:: console
 
-        [<level:Warning+>] <logger>: <message>
-        TODO Add a real output
+        $ beet --logging quiet import ~/music/in/broken ~/music/in/endangered
+        [WARNING] beets: No files imported from /home/user/music/in/broken
+
+    The album import produces no warnings, so this is all that is left of the
+    log above.
 
 .. conf:: debug
 
     Enables verbose diagnostic logging for both core functionality and plugins.
 
-    This mode includes timestamps, log levels, and logger names, making it
-    useful for debugging and development.
+    Each record carries a timestamp, its level, the logger name, and the source
+    location that emitted it, making this mode useful for debugging and
+    development.
 
     .. code-block:: console
 
-        <time> [<level:Debug+>] <logger>: <message> (<filename>:<line number>)
-        TODO Add a real output
+        $ beet --logging debug import ~/music/in/broken ~/music/in/endangered
+        00:05:38.845 [WARNING] beets: No files imported from /home/user/music/in/broken (stages.py:58)
+        00:05:38.854 [INFO] beets: Looking up: /home/user/music/in/endangered (stages.py:202)
+        00:05:38.854 [INFO] beets: Tagging Black Sun Empire - Endangered Species: Part Three (match.py:403)
+        00:05:38.854 [DEBUG] beets: No album ID found. (match.py:259)
+        00:05:38.855 [DEBUG] beets: Search terms: Black Sun Empire - Endangered Species: Part Three (match.py:440)
+        00:05:38.855 [DEBUG] beets.musicbrainz: Searching for '' with {'release': 'endangered species: part three', 'arid': '89ad4ac3…'} (metadata_plugins.py:425)
+        00:05:38.983 [INFO] beets.musicbrainz: Found 5 result(s) (metadata_plugins.py:442)
+        00:05:38.984 [DEBUG] beets.musicbrainz: Requesting MusicBrainz release 30c5a8b8… (musicbrainz.py:779)
+        00:05:41.172 [DEBUG] beets: Sending event: mb_track_extract (plugins.py:841)
+        ...
+        00:05:44.541 [INFO] beets: Candidate: Black Sun Empire - Endangered Species: Part Three (30c5a8b8…) from MusicBrainz (match.py:339)
+        00:05:44.541 [DEBUG] beets: Computing track assignment... (match.py:62)
+        00:05:44.548 [DEBUG] beets: ...done. (match.py:67)
+        00:05:44.551 [INFO] beets: Success. Distance: 0.37 (match.py:377)
+        00:05:44.580 [INFO] beets: Evaluating 5 candidates. (match.py:452)
+        00:05:44.593 [INFO] beets: 0 of 4 items replaced (tasks.py:820)
+        00:05:44.600 [DEBUG] beets: Parsed query: AndQuery([NoneQuery('album_id', True)]) (queries.py:50)
 
     This mode can produce a large volume of output, especially when plugins emit
     detailed diagnostic messages.
