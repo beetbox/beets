@@ -133,7 +133,9 @@ fields and emits text from additional fields to disambiguate the albums. For
 example, if you have both Crystal Castles albums in your library, ``%aunique{}``
 will expand to "[2008]" for one album and "[2010]" for the other. The function
 detects that you have two albums with the same artist and title but that they
-have different release years.
+have different release years. It also takes path replacements into account, so
+in a default installation two albums "/" and "_" will be detected and
+disambiguated.
 
 For full flexibility, the ``%aunique`` function takes three arguments. The first
 two are whitespace-separated lists of album field names: a set of *identifiers*
