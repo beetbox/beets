@@ -21,9 +21,12 @@ Unreleased
     For plugin developers
     ~~~~~~~~~~~~~~~~~~~~~
 
-..
-    Other changes
-    ~~~~~~~~~~~~~
+Other changes
+~~~~~~~~~~~~~
+
+- Give each test process its own temporary directory, so parallel test runs no
+  longer fail randomly when one test cleans up files another test is still
+  using. :bug:`7251`
 
 2.15.0 (December 06, 2026)
 --------------------------

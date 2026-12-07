@@ -544,3 +544,14 @@ class EditorCommandTest(unittest.TestCase):
         """Falls back to $EDITOR when no editor config or $VISUAL is set."""
         with patch.dict(os.environ, {"EDITOR": "emacs"}, clear=True):
             assert util.editor_command() == "emacs"
+
+
+def test_module_tempdir_is_isolated_per_test_process(tmp_path_factory):
+    """Each test process gets its own ``<tmp>/beets/<module>`` directory.
+
+    Otherwise, with pytest-xdist, a test cleaning up the shared directory
+    could remove files that a test in another worker is still using.
+    """
+    tempdir = util.get_module_tempdir("beets.util.artresizer")
+
+    assert tempdir.is_relative_to(tmp_path_factory.getbasetemp())
