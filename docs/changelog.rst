@@ -13,9 +13,12 @@ Unreleased
     New features
     ~~~~~~~~~~~~
 
-..
-    Bug fixes
-    ~~~~~~~~~
+Bug fixes
+~~~~~~~~~
+
+- :doc:`plugins/musicbrainz`: Fix the deprecated ``searchlimit`` option being
+  ignored since 2.4.0. It now works again and shows a deprecation warning.
+  :bug:`7231`
 
 ..
     For plugin developers
@@ -82,9 +85,6 @@ New features
 Bug fixes
 ~~~~~~~~~
 
-- :doc:`plugins/musicbrainz`: Fix the deprecated ``searchlimit`` option being
-  ignored since 2.4.0. It now works again and shows a deprecation warning.
-  :bug:`7231`
 - Import: ``duplicate_keys`` that use library field names such as ``mb_albumid``
   or ``mb_trackid`` now detect duplicates when a metadata-source match is
   applied, instead of treating the key as missing. :bug:`7067`
