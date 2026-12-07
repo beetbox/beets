@@ -25,7 +25,7 @@ RE_TRACK_INFO = re.compile(
             # match the track number
         [\.\-_\s]*
             # artist separators
-        (?P<artist>.+?(?=[\s*_]?[\.\-by].+))?
+        (?P<artist>.+?(?=(?:[\s_]*?[\.\-]|[\s_]+by[\s_]+).+))?
             # artist match depends on title existing
         [\.\-_\s]*
         (?P<by>by)?
