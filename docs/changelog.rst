@@ -21,12 +21,12 @@ Unreleased
     For plugin developers
     ~~~~~~~~~~~~~~~~~~~~~
 
-..
-    Other changes
-    ~~~~~~~~~~~~~
-    - Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
-      disable moving: use ``-M`` as well when ``move`` is enabled in the
-      configuration. :bug:`6190`
+Other changes
+~~~~~~~~~~~~~
+
+- Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
+  disable moving: use ``-M`` as well when ``move`` is enabled in the
+  configuration. :bug:`6190`
 
 2.15.0 (December 06, 2026)
 --------------------------
