@@ -1,6 +1,7 @@
 """If the title is empty, try to extract it from the filename
 (possibly also extract track and artist)
 """
+
 from __future__ import annotations
 
 import os

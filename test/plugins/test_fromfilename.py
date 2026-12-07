@@ -124,18 +124,8 @@ def test_parse_track_info(text, matchgroup):
             ),
         ),
         (
-            (
-                "/tmp/01 The Artist - Song One.m4a",
-                1,
-                "The Artist",
-                "Song One",
-            ),
-            (
-                "/tmp/02 The Artist - Song Two.m4a",
-                2,
-                "The Artist",
-                "Song Two",
-            ),
+            ("/tmp/01 The Artist - Song One.m4a", 1, "The Artist", "Song One"),
+            ("/tmp/02 The Artist - Song Two.m4a", 2, "The Artist", "Song Two"),
         ),
         (
             ("/tmp/01-The_Artist-Song_One.m4a", 1, "The_Artist", "Song_One"),
