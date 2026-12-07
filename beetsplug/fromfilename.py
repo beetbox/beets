@@ -146,10 +146,6 @@ class FromFilenamePlugin(BeetsPlugin):
         some_map = next(iter(d.values()))
         keys = some_map.keys()
 
-        # Only proceed if the "tag" field is equal across all filenames.
-        if "tag" in keys and not equal_fields(d, "tag"):
-            return
-
         # Given both an "artist" and "title" field, assume that one is
         # *actually* the artist, which must be uniform, and use the other
         # for the title. This, of course, won't work for VA albums.
