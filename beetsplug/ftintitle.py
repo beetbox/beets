@@ -7,11 +7,12 @@ from functools import cached_property, lru_cache
 from typing import TYPE_CHECKING
 
 from beets import config, plugins, ui
+from beets.autotag import Info
 
 if TYPE_CHECKING:
     import optparse
 
-    from beets.autotag import AlbumInfo, Info, TrackInfo
+    from beets.autotag import AlbumInfo, TrackInfo
     from beets.importer import ImportSession, ImportTask
     from beets.library import Album, Item, Library
 
@@ -301,6 +302,17 @@ class FtInTitlePlugin(plugins.BeetsPlugin):
             self._log.info("artist: {} -> {}", artist, track_artist)
             metadata["artist"] = track_artist
             changed |= artist != track_artist
+
+            if (
+                isinstance(metadata, Info)
+                and config["artist_credit"]
+                and (artist_credit := metadata.get("artist_credit"))
+            ):
+                track_artist_credit, _ = split_on_feat(
+                    artist_credit, custom_words=self.custom_words
+                )
+                metadata["artist_credit"] = track_artist_credit
+                changed |= artist_credit != track_artist_credit
 
         if artist_sort := metadata.get("artist_sort"):
             # Just strip the featured artist from the sort name.

@@ -234,6 +234,8 @@ Bug fixes
   parent. Genres tied for the most votes are all kept (limited by ``count``)
   instead of an arbitrary one, and the vote results are logged at debug level.
   :bug:`6931`
+- :doc:`plugins/ftintitle`: Prevent featured artists from being restored when
+  ``artist_credit`` is enabled. :bug:`7234`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
