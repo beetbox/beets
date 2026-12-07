@@ -169,24 +169,79 @@ options as described in the `Python logging documentation
                 level: DEBUG
                 handlers: [console]
 
-What about the current ``print`` calls?
----------------------------------------
+Writing log messages
+--------------------
 
-Will remove this section or rewrite it (just for discussion right now).
+Code that writes log messages never needs to concern itself with which mode is
+currently active. It asks for a logger, calls a level method such as ``info`` or
+``debug``, and the active mode handles the rest: filtering the record, choosing
+a format, and sending it somewhere.
 
-``print`` statements should only be used in the ``ui`` layer and are not part of
-the logging system.
+Plugin authors
+~~~~~~~~~~~~~~
 
-Unlike log messages, output from the UI layer is always shown regardless of the
-active logging mode. This ensures that essential user-facing interaction is
-never hidden or filtered by logging configuration.
+Inside the plugin class, ``self._log`` is already named after the plugin:
 
-The UI layer is intended for direct user communication, such as:
+.. code-block:: python
+
+    class MyPlugin(BeetsPlugin):
+        def process(self, item):
+            self._log.info("Matched {.artist} - {.title}", item)
+            self._log.debug("Updating tags for {}", item.path)
+
+Helper modules that have no plugin object take a logger of the same name:
+
+.. code-block:: python
+
+    from beets.logging import getLogger
+
+    log = getLogger("beets.myplugin")
+
+
+    def rank(candidates):
+        log.debug("Ranking {} candidates", len(candidates))
+
+Both end up on ``beets.myplugin``, so the name printed by ``verbose`` and
+``debug`` is the same either way.
+
+Levels
+~~~~~~
+
+Choose the level by how much the message helps in an ordinary run, not by the
+mode it should appear in:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 15 85
+
+    - - Level
+      - Content
+    - - ``ERROR``
+      - Failures that stop what the user asked for: a file that cannot be read
+        or written, an unknown command, a configuration value beets rejects.
+    - - ``WARNING``
+      - Problems the run carries on past: an album with no importable files, an
+        item that was skipped, a deprecated option in the configuration.
+    - - ``INFO``
+      - Decisions the user may want to look up later: what was matched, which
+        files were copied, moved or overwritten, and why an item was skipped.
+    - - ``DEBUG``
+      - Internals that explain how a decision was reached: search queries,
+        candidate distances, event dispatch, database lookups.
+
+Print output
+~~~~~~~~~~~~
+
+``print`` belongs to the UI layer and stays outside the logging system. Use it
+for what the user is meant to read and act on:
 
 - prompts and confirmations
 - interactive questions
-- critical status messages that require immediate attention
-- explicit user-facing feedback during command execution
+- progress and the result of a command
+- status messages that have to appear immediately
+
+Output written this way is always shown, whatever mode is active. Diagnostics
+should go through a logger instead, so that modes can filter and format them.
 
 In other words, the UI layer represents the *communication interface* of beets,
 while the logging system represents *diagnostic and operational telemetry*.
