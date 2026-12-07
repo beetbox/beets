@@ -25,9 +25,10 @@ Bug fixes
     For plugin developers
     ~~~~~~~~~~~~~~~~~~~~~
 
-..
-    Other changes
-    ~~~~~~~~~~~~~
+Other changes
+~~~~~~~~~~~~~
+
+- :doc:`plugins/fromfilename`: Refactor plugin and rewrite track regex.
 
 2.15.0 (December 06, 2026)
 --------------------------
