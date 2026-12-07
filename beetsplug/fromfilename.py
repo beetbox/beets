@@ -17,24 +17,16 @@ if typing.TYPE_CHECKING:
 # Filename field extraction patterns
 RE_TRACK_INFO = re.compile(
     r"""
-        (?P<disc>\d+(?=[\.\-_]\d))?
-            # a disc must be followed by punctuation and a digit
-        [\.\-]{,1}
-            # disc punctuation
-        (?P<track>\d+)?
-            # match the track number
-        [\.\-_\s]*
-            # artist separators
-        (?P<artist>.+?(?=(?:[\s_]*?[\.\-]|[\s_]+by[\s_]+).+))?
-            # artist match depends on title existing
-        [\.\-_\s]*
-        (?P<by>by)?
-            # if 'by' is found, artist and title will need to be swapped
-        [\.\-_\s]*
-            # title separators
-        (?P<title>.+)?
-            # match the track title
-        """,
+    (?P<disc>\d+(?=[\.\-_]\d))?  # a disc must be followed by punctuation and a digit
+    [\.\-]{,1}  # disc punctuation
+    (?P<track>\d+)?  # match the track number
+    [\.\-_\s]*  # artist separators
+    (?P<artist>.+?(?=(?:[\s_]*?[\.\-]|[\s_]+by[\s_]+).+))?  # depends on title existing
+    [\.\-_\s]*
+    (?P<by>by)?  # if 'by' is found, artist and title will need to be swapped
+    [\.\-_\s]*  # title separators
+    (?P<title>.+)?  # match the track title
+    """,
     re.VERBOSE | re.IGNORECASE,
 )
 
