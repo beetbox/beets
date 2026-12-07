@@ -9,9 +9,12 @@ below!
 Unreleased
 ----------
 
-..
-    New features
-    ~~~~~~~~~~~~
+New features
+~~~~~~~~~~~~
+
+- :ref:`path-format-config`: ``paths`` can now also be written as a list of
+  ``query``/``template`` entries, so the order in which queries are tested no
+  longer depends on the order of YAML mapping keys. :bug:`6216`
 
 ..
     Bug fixes
