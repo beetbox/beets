@@ -19,9 +19,9 @@ enable ``scrub`` in your configuration (see :ref:`using-plugins`) and install
     pip install "beets[scrub]"
 
 When importing new files (with ``import.write`` turned on), beets will first
-strip all types of tags entirely and then write the database-tracked metadata
-to the file. Automatic scrubbing does not occur for later tag writes, such as
-those made by ``beet modify``.
+strip all types of tags entirely and then write the database-tracked metadata to
+the file. Automatic scrubbing does not occur for later tag writes, such as those
+made by ``beet modify``.
 
 This behavior can be disabled with the ``auto`` config option (see below).
 
