@@ -9,6 +9,25 @@ below!
 Unreleased
 ----------
 
+..
+    New features
+    ~~~~~~~~~~~~
+
+..
+    Bug fixes
+    ~~~~~~~~~
+
+..
+    For plugin developers
+    ~~~~~~~~~~~~~~~~~~~~~
+
+..
+    Other changes
+    ~~~~~~~~~~~~~
+
+2.15.0 (December 06, 2026)
+--------------------------
+
 Beets now requires Python 3.11 or later since support for EOL Python 3.10 has
 been dropped.
 
@@ -253,6 +272,8 @@ Other changes
 - Beets now requires Python 3.11.5 or later. Every fixed release of
   ``soupsieve`` (3.0.2 and up) needs it, so with 3.11.0 to 3.11.4 still
   supported the lockfile kept a vulnerable ``soupsieve`` for those versions.
+- :doc:`plugins/spotify`: Correct the ``spotifysync`` long option to ``--force``
+  and document selecting tracks with a query.
 
 2.14.1 (September 17, 2026)
 ---------------------------
