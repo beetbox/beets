@@ -19,6 +19,10 @@ Bug fixes
 - :ref:`import-cmd`: Prevent ``remux_mp3_in_wav`` from deleting files that
   already have a ``.mp3`` extension after extracting the MP3 stream in place.
   :bug:`6748`
+- :doc:`plugins/bareasc`: Fix a crash when a bare-ASCII (``#``) query reaches a
+  row with a ``NULL`` value in one of the searched columns. The ``unidecode``
+  SQLite function now passes ``NULL`` through instead of raising, which
+  previously surfaced as a ``DBCustomFunctionError``.
 
 ..
     For plugin developers
