@@ -476,6 +476,19 @@ def show_model_changes(
 # Helper functions for option parsing.
 
 
+class ZeroNargsCallbackOption(optparse.Option):
+    """An option whose callback does not consume a value.
+
+    optparse decides whether an option takes a value from its type alone. Since
+    callback options are typed globally below, zero-argument callbacks would
+    otherwise consume the rest of a combined short-option group as a positional
+    argument.
+    """
+
+    def takes_value(self) -> bool:
+        return self.nargs != 0 and super().takes_value()
+
+
 class CommonOptionsParser(optparse.OptionParser):
     """Offers a simple way to add common formatting options.
 
@@ -566,7 +579,7 @@ class CommonOptionsParser(optparse.OptionParser):
         Sets the format property to '$path' on the options extracted from the
         CLI.
         """
-        path = optparse.Option(
+        path = ZeroNargsCallbackOption(
             *flags,
             nargs=0,
             action="callback",

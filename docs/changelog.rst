@@ -20,6 +20,9 @@ Bug fixes
   row with a ``NULL`` value in one of the searched columns. The ``unidecode``
   SQLite function now passes ``NULL`` through instead of raising, which
   previously surfaced as a ``DBCustomFunctionError``.
+- Fix combined short command-line options involving ``-p``/``--path`` so that
+  later flags in the group are parsed as options instead of positional query
+  terms. :bug:`3857`
 
 ..
     For plugin developers

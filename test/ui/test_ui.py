@@ -412,6 +412,16 @@ class TestCommonOptionsParser:
         assert config["format_item"].as_str() == "$path"
         assert config["format_album"].as_str() == "$path"
 
+    def test_path_option_in_short_option_group(self):
+        parser = ui.CommonOptionsParser()
+        parser.add_all_common_options()
+        parser.add_option("-F", action="store_true", default=False)
+
+        expected = {"album": True, "path": True, "format": "$path", "F": True}
+        assert parser.parse_args(["-apF"]) == (expected, [])
+        assert parser.parse_args(["-Fap"]) == (expected, [])
+        assert parser.parse_args(["-a", "-p", "-F"]) == (expected, [])
+
     def test_format_option(self, config):
         parser = ui.CommonOptionsParser()
         parser.add_format_option()
