@@ -20,10 +20,9 @@ Bug fixes
   row with a ``NULL`` value in one of the searched columns. The ``unidecode``
   SQLite function now passes ``NULL`` through instead of raising, which
   previously surfaced as a ``DBCustomFunctionError``.
-
-- Fix template parsing so that function arguments can contain balanced
-  curly braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f``
-  instead of producing an error. :bug:`2676`
+- Fix template parsing so that function arguments can contain balanced curly
+  braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
+  producing an error. :bug:`2676`
 
 ..
     For plugin developers
