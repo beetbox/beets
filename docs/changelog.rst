@@ -21,8 +21,8 @@ Bug fixes
   SQLite function now passes ``NULL`` through instead of raising, which
   previously surfaced as a ``DBCustomFunctionError``.
 
-- Fix template parsing so that function arguments can contain balanced curly braces.
-  For example, ``%left{foo{}bar,1}`` now evaluates to ``f``
+- Fix template parsing so that function arguments can contain balanced
+  curly braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f``
   instead of producing an error. :bug:`2676`
 
 ..
