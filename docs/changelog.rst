@@ -20,6 +20,11 @@ Bug fixes
   row with a ``NULL`` value in one of the searched columns. The ``unidecode``
   SQLite function now passes ``NULL`` through instead of raising, which
   previously surfaced as a ``DBCustomFunctionError``.
+- :doc:`plugins/embedart`: Fix the ``remove_art_file`` option deleting the
+  album's art file before other ``art_set`` listeners, such as the
+  :doc:`plugins/thumbnails` plugin, could use it. The file is now removed when
+  the command exits, so the result no longer depends on the order the plugins
+  are listed in. :bug:`1695`
 
 ..
     For plugin developers

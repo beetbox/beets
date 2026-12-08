@@ -97,7 +97,11 @@ class EmbedCoverArtPlugin(BeetsPlugin):
                 "'compare_threshold' option ignored"
             )
 
+        # Albums whose art file should be removed once other ``art_set``
+        # listeners (e.g. thumbnails) have had a chance to use it.
+        self._pending_art_removal: list[int] = []
         self.register_listener("art_set", self.process_album)
+        self.register_listener("cli_exit", self.remove_pending_art_files)
 
         if self.config["clearart_on_import"].get(bool):
             self.register_listener("import_task_files", self.import_task_files)
@@ -289,7 +293,17 @@ class EmbedCoverArtPlugin(BeetsPlugin):
                 self.config["compare_threshold"].get(int),
                 self.config["ifempty"].get(bool),
             )
-            self.remove_artfile(album)
+            # Defer removal so other ``art_set`` listeners can still read
+            # the file, regardless of plugin load order.
+            if album.id is not None:
+                self._pending_art_removal.append(album.id)
+
+    def remove_pending_art_files(self, lib: Library) -> None:
+        """Remove art files of albums embedded during this command."""
+        for album_id in self._pending_art_removal:
+            if album := lib.get_album(album_id):
+                self.remove_artfile(album)
+        self._pending_art_removal.clear()
 
     def remove_artfile(self, album: Album) -> None:
         """Possibly delete the album art file for an album (if the
