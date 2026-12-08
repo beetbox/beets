@@ -118,8 +118,6 @@ class TestEmbedartCli(PluginMixin, IOMixin, ImportHelper, FetchImageHelper):
         self._setup_data()
         album = self.add_album_fixture()
 
-        logging.getLogger("beets.embedart").setLevel(logging.DEBUG)
-
         handle, tmp_path = tempfile.mkstemp()
         tmp_path = Path(tmp_path)
         os.write(handle, self.image_data)
@@ -137,13 +135,11 @@ class TestEmbedartCli(PluginMixin, IOMixin, ImportHelper, FetchImageHelper):
 
     def test_art_file_missing(self):
         self.add_album_fixture()
-        logging.getLogger("beets.embedart").setLevel(logging.DEBUG)
         with pytest.raises(UserError):
             self.run_command("embedart", "-y", "-f", "/doesnotexist")
 
     def test_embed_non_image_file(self):
         album = self.add_album_fixture()
-        logging.getLogger("beets.embedart").setLevel(logging.DEBUG)
 
         handle, tmp_path = tempfile.mkstemp()
         tmp_path = Path(tmp_path)
