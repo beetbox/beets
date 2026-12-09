@@ -442,6 +442,45 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
         res = plugin.client.fetch_genres(MockPylastObj())
         assert res == ["pop"]
 
+    def test_pro_required_error_logged(self):
+        logger = Mock()
+        client = lastgenre.client.LastFmClient(logger, 0, {}, [])
+        pylast_error = lastgenre.client.pylast.WSError(
+            None,
+            12,
+            "Pro Required - The owner of this API key must have an active "
+            "Pro subscription to call this method",
+        )
+        obj = Mock()
+        obj.get_top_tags.side_effect = pylast_error
+
+        assert client.fetch_genres(obj) == []
+        assert client.fetch_genres(obj) == []
+
+        message = (
+            "Last.fm Pro required; genre lookup unavailable. "
+            "Consider using the lastgenre.cleanup_existing option "
+            "to process pre-existing genre tags."
+        )
+        assert logger.error.call_count == 2
+        logger.error.assert_called_with(message)
+        logger.warning.assert_not_called()
+        logger.debug.assert_not_called()
+
+    def test_other_lastfm_errors_remain_debug_only(self):
+        logger = Mock()
+        client = lastgenre.client.LastFmClient(logger, 0, {}, [])
+        pylast_error = lastgenre.client.pylast.WSError(
+            None, 12, "A different Last.fm error"
+        )
+        obj = Mock()
+        obj.get_top_tags.side_effect = pylast_error
+
+        assert client.fetch_genres(obj) == []
+
+        logger.debug.assert_called_once_with("last.fm error: {}", pylast_error)
+        logger.warning.assert_not_called()
+
     def test_sort_by_depth(self):
         self._setup_config(canonical=True)
         # Normal case.
