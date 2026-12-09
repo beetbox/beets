@@ -72,7 +72,16 @@ class LastFmClient:
         try:
             res = obj.get_top_tags()
         except PYLAST_EXCEPTIONS as exc:
-            self.log.debug("last.fm error: {}", exc)
+            if isinstance(exc, pylast.WSError) and exc.details.startswith(
+                "Pro Required -"
+            ):
+                self.log.error(
+                    "Last.fm Pro required; genre lookup unavailable. "
+                    "Consider using the lastgenre.cleanup_existing option "
+                    "to process pre-existing genre tags."
+                )
+            else:
+                self.log.debug("last.fm error: {}", exc)
             return []
         except Exception as exc:
             # Isolate bugs in pylast.
