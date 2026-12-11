@@ -22,3 +22,14 @@ Here's an example:
     permissions:
         file: 644
         dir: 755
+
+The plugin sets permissions on imported music files, the directories between
+them and the library directory, and album art files. Directories outside the
+library directory are not changed.
+
+If the plugin cannot set the configured permissions, for example on a network
+share that does not support changing modes, it logs a warning such as
+``could not set permissions on ...`` and continues. The file itself is still
+imported and is not removed or left in a broken state. To avoid the warning,
+either configure permissions that the filesystem accepts or disable the plugin
+for that library.
