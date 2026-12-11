@@ -9,6 +9,29 @@ below!
 Unreleased
 ----------
 
+..
+    New features
+    ~~~~~~~~~~~~
+
+Bug fixes
+~~~~~~~~~
+
+- :doc:`plugins/bareasc`: Fix a crash when a bare-ASCII (``#``) query reaches a
+  row with a ``NULL`` value in one of the searched columns. The ``unidecode``
+  SQLite function now passes ``NULL`` through instead of raising, which
+  previously surfaced as a ``DBCustomFunctionError``.
+
+..
+    For plugin developers
+    ~~~~~~~~~~~~~~~~~~~~~
+
+..
+    Other changes
+    ~~~~~~~~~~~~~
+
+2.15.0 (December 06, 2026)
+--------------------------
+
 Beets now requires Python 3.11 or later since support for EOL Python 3.10 has
 been dropped.
 
@@ -23,6 +46,9 @@ New features
 - :doc:`plugins/lastgenre`: Improve original-genre fallback by applying aliases
   before whitelist filtering, while preserving existing genres regardless of the
   configured count. :bug:`6890`
+- :doc:`plugins/lastgenre`: Use the shared ``lastfm.api_key`` setting (also used
+  by :doc:`plugins/lastimport`) so that a personal Last.fm API key can be used
+  instead of beets's built-in one.
 - :doc:`plugins/subsonicupdate`: Add a ``subsonicupdate`` command that requests
   a library update from the Subsonic server on demand, and an ``auto`` option
   that disables the updates triggered by library and smart playlist changes.
@@ -200,6 +226,17 @@ Bug fixes
 - :doc:`plugins/playlist`: Match playlist entries that point inside the active
   library directory when paths are stored library-relative. :bug:`6784`
 - :doc:`plugins/playlist`: Ignore blank lines in M3U playlists.
+- :ref:`import-cmd`: Handle the ``Merge all`` duplicate action when
+  ``import.autotag`` is ``no``, merging new tracks into the existing album
+  instead of creating a duplicate album entry. :bug:`7178`
+- :doc:`plugins/lastgenre`: For Various Artists albums, each track now casts a
+  single vote for its top genre, instead of one vote per returned tag. Track
+  genres go through the same aliasing, whitelist, ignorelist and
+  canonicalization steps as in the other stages, so with canonicalization a
+  genre that is not on the whitelist can still vote through its whitelisted
+  parent. Genres tied for the most votes are all kept (limited by ``count``)
+  instead of an arbitrary one, and the vote results are logged at debug level.
+  :bug:`6931`
 
 For plugin developers
 ~~~~~~~~~~~~~~~~~~~~~
@@ -239,6 +276,8 @@ Other changes
 - Beets now requires Python 3.11.5 or later. Every fixed release of
   ``soupsieve`` (3.0.2 and up) needs it, so with 3.11.0 to 3.11.4 still
   supported the lockfile kept a vulnerable ``soupsieve`` for those versions.
+- :doc:`plugins/spotify`: Correct the ``spotifysync`` long option to ``--force``
+  and document selecting tracks with a query.
 
 2.14.1 (September 17, 2026)
 ---------------------------
