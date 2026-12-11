@@ -1483,7 +1483,9 @@ class TestYamlLoader(PluginTestHelper):
     def test_loader(self, monkeypatch, has_c_loader):
         """The C loader is used when available, else the pure Python one."""
         if has_c_loader:
-            monkeypatch.setattr(yaml, "CSafeLoader", self.FakeCSafeLoader)
+            monkeypatch.setattr(
+                yaml, "CSafeLoader", self.FakeCSafeLoader, raising=False
+            )
             expected = self.FakeCSafeLoader
         else:
             monkeypatch.delattr(yaml, "CSafeLoader", raising=False)
