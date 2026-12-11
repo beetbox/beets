@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from contextlib import suppress
-from functools import cached_property
+from functools import cache, cached_property
 from itertools import product
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
+import requests
 from confuse.exceptions import NotFoundError
 
 from beets import config, plugins, util
@@ -266,6 +268,30 @@ class MusicBrainzPlugin(
     def aliases_as_credits(self) -> bool:
         return self.config["aliases_as_credits"].get(bool)
 
+    @staticmethod
+    @cache
+    def genre_lookup_regex() -> re.Pattern[str]:
+        mbid_regex = (
+            r"[0-9a-f]{8}-"
+            r"[0-9a-f]{4}-"
+            r"[1-8][0-9a-f]{3}-"
+            r"[89ab][0-9a-f]{3}-"
+            r"[0-9a-f]{12}"
+        )
+        return re.compile(
+            r"<a href=\"\/genre\/" + mbid_regex + r"\"><bdi>(.+?)</bdi></a>"
+        )
+
+    def _lookup_tag_genre(self, name: str) -> str | None:
+        try:
+            req = self.mb_api.session.get(f"{BASE_URL}tag/{quote(name)}")
+
+            m = self.genre_lookup_regex().search(req.text)
+        except requests.exceptions.HTTPError:
+            return None
+
+        return m if m is None else m.group(1)
+
     def __init__(self) -> None:
         """Set up the python-musicbrainz-ngs module according to settings
         from the beets configuration. This should be called at startup.
@@ -296,6 +322,7 @@ class MusicBrainzPlugin(
                 "'musicbrainz.searchlimit' configuration option",
                 "'musicbrainz.search_limit'",
             )
+        self.lookup_tag_genre = cache(self._lookup_tag_genre)
 
     def _parse_artist_credits(
         self, artist_credits: list[ArtistCredit]
@@ -506,22 +533,38 @@ class MusicBrainzPlugin(
         return {"label": label, "catalognum": catalognum}
 
     def _parse_genres(self, release: Release) -> list[str] | None:
-        if self.config["genres"] and (
-            genres := [
-                *release["release_group"][self.genres_field],
-                *release[self.genres_field],
-            ]
-        ):
-            count_by_genre: dict[str, int] = defaultdict(int)
-            for genre in genres:
-                count_by_genre[genre["name"]] += genre["count"]
+        if not self.config["genres"]:
+            return None
 
-            return [
-                g
-                for g, _ in sorted(count_by_genre.items(), key=lambda g: -g[1])
-            ]
+        tags = [*release["release_group"]["tags"], *release["tags"]]
 
-        return None
+        genres = []
+        if self.genres_field == "tags":
+            genres.extend(tags)
+        elif self.genres_field == "genres":
+            # First, add the genres.
+            genres.extend(
+                [*release["release_group"]["genres"], *release["genres"]]
+            )
+
+            # Look up any extra tags we have and map them to genres
+            for t in tags:
+                if any(t["name"] == g["name"] for g in genres):
+                    continue
+
+                if g := self.lookup_tag_genre(t["name"]):
+                    genres.append({"name": g, "count": t["count"]})
+
+        if not genres:
+            return None
+
+        count_by_genre: dict[str, int] = defaultdict(int)
+        for genre in genres:
+            count_by_genre[genre["name"]] += genre["count"]
+
+        return [
+            g for g, _ in sorted(count_by_genre.items(), key=lambda g: -g[1])
+        ]
 
     def _parse_external_ids(
         self, url_relations: list[UrlRelation]
