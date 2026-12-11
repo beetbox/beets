@@ -92,6 +92,9 @@ New features
   can now use the ``lrclib.url`` option in the configuration file. :bug:`7118`
 - :doc:`plugins/autobpm`: Add ``-b``/``--start-bpm`` option to override
   ``beat_track_kwargs.start_bpm`` from the command line.
+- :doc:`plugins/chroma`: Send the user's AcoustID API key (``acoustid.apikey``)
+  with fingerprint lookups, which AcoustID requires from January 1, 2027, and
+  warn once when it is missing. :bug:`7196`
 
 Bug fixes
 ~~~~~~~~~
