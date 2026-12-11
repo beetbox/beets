@@ -488,10 +488,9 @@ class Model(ABC, Generic[D]):
         differ.
         """
         # Choose where to place the value.
-        if key in self._fields:
-            source = self._values_fixed
-        else:
-            source = self._values_flex
+        source = (
+            self._values_fixed if key in self._fields else self._values_flex
+        )
 
         # If the field has a type, filter the value.
         value = self._type(key).normalize(value)
@@ -843,7 +842,7 @@ class Results(Sequence[AnyModel]):
     ) -> AnyModel:
         """Create a Model object for the given row"""
         cols = dict(row)
-        values = {k: v for (k, v) in cols.items() if not k[:4] == "flex"}
+        values = {k: v for (k, v) in cols.items() if k[:4] != "flex"}
 
         # Construct the Python object
         return self.model_class(
@@ -1062,6 +1061,11 @@ class Migration(ABC):
         if not beets.config["create_backup_before_migrations"].get(bool):
             return
 
+        # Skip migration if target table is empty
+        with self.db.transaction() as tx:
+            if not tx.query(f"SELECT 1 FROM {table} LIMIT 1"):
+                return
+
         dest = os.fsdecode(self.db.path) + f"-before-{table}-{self.name}.bak"
         self.db.create_backup(dest)
 
@@ -1248,13 +1252,24 @@ class Database:
 
             return bytestring
 
+        def unidecode_null(value: str | None) -> str | None:
+            """A ``unidecode`` wrapper that passes ``NULL`` values through.
+
+            The ``unidecode`` function fails on ``None``, which SQLite will hand
+            it whenever a queried column is ``NULL``..
+            """
+            if value is None:
+                return None
+
+            return unidecode(value)
+
         # Let sqlite make extra optimizations
         create_function = functools.partial(
             conn.create_function, deterministic=True
         )
 
         create_function("regexp", 2, regexp)
-        create_function("unidecode", 1, unidecode)
+        create_function("unidecode", 1, unidecode_null)
         create_function("bytelower", 1, bytelower)
 
     def _close(self) -> None:

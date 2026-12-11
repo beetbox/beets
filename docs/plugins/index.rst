@@ -486,6 +486,11 @@ drop2beets_
 dsedivec_
     Has two plugins: ``edit`` and ``moveall``.
 
+beets-fdup_
+    Finds duplicate tracks by fuzzy matching fields such as artist and title, so
+    tracks whose tags differ still match. Labels versions such as live
+    recordings, remixes and remasters.
+
 beets-filetote_
     Helps bring non-music extra files, attachments, and artifacts during imports
     and CLI file manipulation actions (``beet move``, etc.).
@@ -531,6 +536,9 @@ beets-more_
 beets-mosaic_
     Generates a montage of a mosaic from cover art.
 
+beets-moreart_
+    Fetches back, spine, and disc art from various sources.
+
 beets-mpd-utils_
     Plugins to interface with MPD_. Comes with ``mpd_tracker`` (track play/skip
     counts from MPD) and ``mpd_dj`` (auto-add songs to your queue.)
@@ -554,6 +562,10 @@ beets-plexsync_
 beets-pysacd_
     Imports SACD ISO images: converts each layer to DSF or FLAC with pysacd_, on
     its own medium of the MusicBrainz release.
+
+beets-romanize_
+    Gives your music Latin-script paths and/or tags, while keeping your beets
+    library metadata in its original scripts.
 
 beets-setlister_
     Generate playlists from the setlists of a given artist.
@@ -627,6 +639,8 @@ beets-youtube_
 
 .. _beets-describe: https://github.com/adamjakab/BeetsPluginDescribe
 
+.. _beets-fdup: https://github.com/RACGriffiths/beets-fdup
+
 .. _beets-filetote: https://github.com/gtronset/beets-filetote
 
 .. _beets-fillmissing: https://github.com/amiv1/beets-fillmissing
@@ -649,6 +663,8 @@ beets-youtube_
 
 .. _beets-more: https://forgejo.sny.sh/sun/beetsplug/src/branch/main/more
 
+.. _beets-moreart: https://github.com/jaedonswanson/beets-moreart
+
 .. _beets-mosaic: https://github.com/SusannaMaria/beets-mosaic
 
 .. _beets-mpd-utils: https://github.com/thekakkun/beets-mpd-utils
@@ -660,6 +676,8 @@ beets-youtube_
 .. _beets-plexsync: https://github.com/arsaboo/beets-plexsync
 
 .. _beets-pysacd: https://github.com/aclater/beets-pysacd
+
+.. _beets-romanize: https://github.com/ctrueden/beets-romanize
 
 .. _beets-setlister: https://github.com/tomjaspers/beets-setlister
 

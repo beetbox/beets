@@ -44,10 +44,12 @@ from confuse import Optional
 from unidecode import unidecode
 
 import beets
+from beets.exceptions import UserError
 from beets.util import hidden
 from beets.util.deprecation import deprecate_for_maintainers
 
 if TYPE_CHECKING:
+    import optparse
     from collections.abc import Callable, Iterable, Iterator
     from logging import Logger
 
@@ -518,25 +520,22 @@ def move(path: PathLike, dest: PathLike, replace: bool = False) -> None:
         tempfile_prefix = beets.config["tempfile_prefix"].get(Optional(str))
         if tempfile_prefix is None:
             tempfile_prefix = "."
-        tmp = tempfile.NamedTemporaryFile(
-            suffix=".beets",
-            prefix=f"{tempfile_prefix}{os.fsdecode(basename)}.",
-            dir=syspath(dirname),
-            delete=False,
-        )
-        try:
-            with open(syspath(path), "rb") as f:
-                shutil.copyfileobj(f, tmp)
-        finally:
-            tmp.close()
+        with (
+            tempfile.NamedTemporaryFile(
+                suffix=".beets",
+                prefix=f"{tempfile_prefix}{os.fsdecode(basename)}.",
+                dir=syspath(dirname),
+                delete=False,
+            ) as tmp,
+            open(syspath(path), "rb") as f,
+        ):
+            shutil.copyfileobj(f, tmp)
 
-        try:
+        # Ignore errors because it doesn't matter too much.  We may be on a
+        # filesystem that doesn't support this.
+        with suppress(OSError):
             # Copy file metadata
             shutil.copystat(syspath(path), tmp.name)
-        except OSError:
-            # Ignore errors because it doesn't matter too much.  We may be on a
-            # filesystem that doesn't support this.
-            pass
 
         # Move the copied file into place.
         tmp_filename = tmp.name
@@ -1330,3 +1329,20 @@ def as_path(path: PathLike, name: str = "path") -> Path:
         stacklevel=3,
     )
     return Path(os.fsdecode(path))
+
+
+def parse_positive_int(
+    option: optparse.Option,
+    opt_str: str,
+    value: int,
+    parser: optparse.OptionParser,
+) -> None:
+    """Validate and store a positive integer option value.
+
+    Meant to be used as an ``optparse`` callback together with
+    ``action="callback"`` and ``type="int"``.
+    """
+    if value <= 0:
+        raise UserError(f"{opt_str} argument must be a positive integer")
+    assert option.dest is not None
+    setattr(parser.values, option.dest, value)
