@@ -9,9 +9,13 @@ below!
 Unreleased
 ----------
 
-..
-    New features
-    ~~~~~~~~~~~~
+New features
+~~~~~~~~~~~~
+
+- :doc:`plugins/autobpm`: Add ``min_bpm`` and ``max_bpm`` options (and
+  ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
+  BPM to a range, which helps against wrong detections such as syncopated
+  breakbeats.
 
 Bug fixes
 ~~~~~~~~~
