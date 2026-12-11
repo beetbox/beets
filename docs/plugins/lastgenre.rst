@@ -154,7 +154,10 @@ Add new last.fm genres when **empty**. Any present tags stay **untouched**.
 
 **Setup 2**
 
-**Overwrite all**. Only fresh last.fm genres remain.
+**Overwrite all**. When Last.fm yields usable genres, only fresh genres remain.
+If no usable genre is resolved, the default ``failsafe: yes`` preserves
+pre-existing genres instead. Set ``failsafe: no`` to use ``fallback`` (or an
+empty result if no fallback is configured).
 
 .. code-block:: yaml
 
@@ -199,8 +202,9 @@ your ``whitelist``, ``canonical`` and ``aliases`` settings:
   also enabled, the plugin tries to canonicalize the existing tags, looking for
   a whitelisted parent genre. This is the only path in this stage where
   ``count`` is honored.
-- If none of the above produces a genre, the configured ``fallback`` is used
-  instead.
+- If none of the above produces a genre and ``failsafe`` is enabled, the
+  original genres are kept unfiltered when available. Otherwise, ``fallback`` is
+  used if configured; without it, the result remains empty.
 
 Genre Ignorelist
 ----------------
@@ -314,6 +318,7 @@ file. Default configuration:
         canonical: no
         cleanup_existing: no
         count: 1
+        failsafe: yes
         fallback: null
         force: no
         keep_existing: no
@@ -337,6 +342,12 @@ The available options are:
   can be determined, the ``fallback`` is used instead. Default: ``no``
   (disabled).
 - **count**: Number of genres to fetch. Default: 1
+- **failsafe**: With ``force: yes``, when no usable genre can be determined,
+  keep any existing genres unfiltered instead of clearing them. Last.fm API
+  errors—for example, API-key permission errors or lookups requiring a
+  subscription the account does not have—are treated as empty results for that
+  lookup. If there are no existing genres, ``fallback`` is used if configured;
+  otherwise, the result remains empty. Default: ``yes``.
 - **fallback**: A string to use as a fallback genre when no genre is found
   ``or`` the original genre is not desired to be kept (``keep_existing: no``).
   You can use the empty string ``''`` to reset the genre. Default: None.

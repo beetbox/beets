@@ -9,9 +9,12 @@ below!
 Unreleased
 ----------
 
-..
-    New features
-    ~~~~~~~~~~~~
+New features
+~~~~~~~~~~~~
+
+- :doc:`plugins/lastgenre`: Add a new setting ``failsafe`` and enable it by
+  default, preserving existing genres when Last.fm lookups return no usable tags
+  due to an error or simply no usable tags being returned.
 
 Bug fixes
 ~~~~~~~~~
