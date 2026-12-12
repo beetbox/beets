@@ -93,6 +93,14 @@ For multi-artist albums, if Last.fm has no album genre for the primary
 the multi-valued ``albumartists`` field before falling back to the artist
 source.
 
+For Various Artists albums, the artist source is replaced by a vote among the
+album's tracks: each track votes once for its top valid track genre (or artist
+genre if it has none), after whitelist, ignorelist and canonicalization have
+been applied, and the genres with the most votes are used. On a tie, all tied
+genres are kept and the ``count`` option decides how many end up on the album.
+Since a track's top genre depends on how its genres are sorted, the result can
+differ depending on whether ``prefer_specific`` is enabled.
+
 Multiple Genres
 ~~~~~~~~~~~~~~~
 
@@ -361,6 +369,20 @@ The available options are:
   inline mapping of canonical genre names to lists of regex patterns to replace
   the built-in table with your own. See `Genre Normalization (Aliases)`_ for
   details.
+
+Last.fm API Key
+~~~~~~~~~~~~~~~
+
+By default, the plugin uses beets's own Last.fm API key, which every beets
+installation shares. To use your own API key instead, set ``api_key`` in the
+top-level ``lastfm:`` section of your configuration file:
+
+.. code-block:: yaml
+
+    lastfm:
+        api_key: your_api_key
+
+This is the same setting that the :doc:`lastimport` plugin uses.
 
 Running Manually
 ----------------
