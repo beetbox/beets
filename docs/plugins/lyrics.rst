@@ -227,14 +227,16 @@ how players find it:
     `-- 01 Please Please Me.lrc
 
 The database text takes precedence, including any ``original / translation``
-text. If it is empty, beets uses embedded lyrics instead, preferring SYLT over
-USLT. Only ``SYLT`` frames timed in milliseconds and holding lyrics can be
-published, because nothing else has an LRC spelling: a frame which times its
-text in MPEG frames, or which holds notes, events or background data, is left in
-the tag. beets writes one frame per line, so lyrics which another program timed
-per syllable come out as one line per syllable. Existing sidecars with different
-content are replaced; writing is atomic, so a failed write does not truncate the
-previous file. A sidecar with the other extension is not removed automatically.
+text. If it is empty, beets uses embedded lyrics instead. On MP3s, beets prefers
+the first supported ``SYLT`` frame over ``USLT``. It only uses ``SYLT`` frames
+that contain lyrics, use millisecond timestamps and have no line breaks within
+an entry. Each timed entry becomes one LRC line, so syllable-timed lyrics appear
+one syllable per line.
+
+beets overwrites an existing ``.lrc`` or ``.txt`` file at the target path
+without asking, even if you edited it by hand. The replacement is atomic, so a
+failed write does not truncate the previous file. A file with the other
+extension is left alone.
 
 To write lyrics that your library already has, without downloading anything,
 combine the option with ``--local``:
@@ -259,32 +261,23 @@ a warning is logged:
         write_files: yes
         remove_embedded: yes
 
-Both the ``lyrics`` tag (``USLT`` on MP3s) and the ID3 ``SYLT`` frames are
-cleared, and only these tags: whatever else is on disk stays as it is. Tags
-which hold lyrics that differ from the text just written are never deleted ---
-the plugin logs a warning instead, so lyrics that exist nowhere else survive.
-Clearing deletes every ``SYLT`` frame at once, so all of them have to match the
-written text, and a frame which cannot be published, as described above, blocks
-the removal of the whole tag.
+The plugin removes only the ``lyrics`` tag (``USLT`` on MP3s) and the ``SYLT``
+frames. If the plain lyrics differ from the sidecar or any ``SYLT`` frame is
+unsupported or differs, beets keeps all the lyrics tags and logs a warning.
 
-The database keeps the lyrics, but that copy is a fallback rather than a place
-to keep them: reading an item refreshes its ``lyrics`` field from its file, so
-``beet update`` clears the field again as soon as the file changed on disk.
-Exclude the field to keep the lyrics in the database:
+Removing the tags leaves a copy in the database. If :ref:`write-cmd` writes the
+track's tags while that copy exists, it puts the lyrics back in the audio file.
+Conversely, when ``beet update`` rescans a changed audio file with no lyrics
+tags, it clears the database copy. To keep the lyrics when updating other
+fields, run:
 
 .. code-block:: bash
 
     beet update --exclude-field lyrics
 
-Keep in mind that commands which rewrite all tags, notably :ref:`write-cmd`, put
-the lyrics back into the file; rerun ``beet lyrics --local --write-files
---remove-embedded`` to remove them again.
-
-beets does not keep lyrics files in step with the tracks themselves: moving,
-renaming or deleting a track leaves its lyrics file where it is, and importing
-never reads a ``.lrc`` or ``.txt`` file into the library. Rerun ``beet lyrics
---local --write-files`` after reorganising the library to write the files next
-to the moved tracks, and remove the ones left behind by hand.
+The plugin does not track sidecars or read them back into the library. Moving,
+renaming or deleting a track leaves its sidecar behind. Move or rename the
+sidecar yourself if it holds the only copy of the lyrics.
 
 .. _rendering-lyrics:
 

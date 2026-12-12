@@ -1185,6 +1185,22 @@ def sylt_frames(mediafile: MediaFile) -> list[SyltFrame]:
     return []
 
 
+def plain_lyrics_match(mediafile: MediaFile, text: str) -> bool:
+    """Check all lyrics values, not just the first one mediafile reads."""
+    if mediafile.lyrics and mediafile.lyrics.strip() != text:
+        return False
+
+    tags = mediafile.mgfile.tags
+    if getall := getattr(tags, "getall", None):
+        return all(frame.text.strip() == text for frame in getall("USLT"))
+
+    # Vorbis, APEv2, MP4 and ASF can store multiple values under one key.
+    for key in ("LYRICS", "©lyr", "WM/Lyrics"):
+        if key in tags:
+            return all(str(value).strip() == text for value in tags[key])
+    return True
+
+
 def sylt_frame_matches(
     frame: SyltFrame, text: str, sylt: list[tuple[str, int]]
 ) -> bool:
@@ -1561,7 +1577,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             return
 
         kept = []
-        if mediafile.lyrics and mediafile.lyrics.strip() != text.strip():
+        if not plain_lyrics_match(mediafile, text.strip()):
             kept.append("the plain lyrics tag differs")
         # Clearing deletes every SYLT frame, so each one has to be provably
         # copied, not only the first one which mediafile reads.
@@ -1579,12 +1595,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             )
             return
 
-        # Keep a copy in the database before dropping it from the file.
-        if not (item.lyrics or "").strip():
-            item.lyrics = text
-
-        # `beet update` skips up-to-date files, so the stored mtime may only
-        # advance when the file held no unsynchronised change beforehand.
+        # Saving changes the file's mtime; assigning item.lyrics resets ours.
         was_up_to_date = item.current_mtime() <= item.mtime
 
         # `None` deletes a tag, except SYLT, which needs an empty list.
@@ -1599,6 +1610,8 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             )
             return
 
+        if not (item.lyrics or "").strip():
+            item.lyrics = text
         if was_up_to_date:
             item.mtime = item.current_mtime()
         item.store()

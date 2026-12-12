@@ -1452,6 +1452,56 @@ class TestLyricsFiles(LyricsPluginMixin):
         "plugin_config",
         [{"local": True, "write_files": True, "remove_embedded": True}],
     )
+    @pytest.mark.parametrize("extra", [None, "another translation"])
+    def test_multiple_plain_lyrics(self, helper, lyrics_plugin, caplog, extra):
+        """Keep the entire tag if another value differs."""
+        import mutagen
+
+        item = helper.add_item_fixture(format="FLAC", lyrics=self.PLAIN)
+        audio = mutagen.File(item.path)
+        values = [self.PLAIN, extra] if extra else [self.PLAIN]
+        audio["LYRICS"] = values
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (
+            item.filepath.with_suffix(".txt").read_text(encoding="utf-8")
+            == self.PLAIN + "\n"
+        )
+        audio = mutagen.File(item.path)
+        if extra:
+            assert audio["LYRICS"] == values
+            assert "Kept embedded lyrics" in caplog.text
+        else:
+            assert "LYRICS" not in audio
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    def test_different_uslt_translation_blocks_removal(
+        self, helper, lyrics_plugin, caplog
+    ):
+        import mutagen.id3
+
+        item = helper.add_item_fixture(format="MP3", lyrics=self.PLAIN)
+        assert item.try_write()
+        audio = mutagen.File(item.path)
+        audio.tags.add(
+            mutagen.id3.USLT(encoding=3, lang="fra", desc="fr", text="paroles")
+        )
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert len(mutagen.File(item.path).tags.getall("USLT")) == 2
+        assert "Kept embedded lyrics" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
     @pytest.mark.parametrize("all_frames_match", [False, True])
     def test_extra_sylt_frames_are_kept_or_removed(
         self, helper, lyrics_plugin, all_frames_match, caplog
@@ -1799,9 +1849,14 @@ class TestRemoveEmbeddedMtime(PluginTestHelper):
         item.load()
         return item
 
-    def test_mtime_advances_for_an_up_to_date_file(self):
+    @pytest.mark.parametrize("stored_in_db", [False, True])
+    def test_mtime_advances_for_an_up_to_date_file(self, stored_in_db):
         """A file which was in sync stays in sync, so it needs no rescan."""
         item = self._add_item_with_matching_tags()
+        if not stored_in_db:
+            item.lyrics = ""
+            item.mtime = item.current_mtime()
+            item.store()
         assert item.current_mtime() == item.mtime
 
         self.run_command(
@@ -1811,6 +1866,10 @@ class TestRemoveEmbeddedMtime(PluginTestHelper):
         item.load()
         assert item.filepath.with_suffix(".lrc").exists()
         assert item.mtime == item.current_mtime()
+
+        self.run_command("update", "--nomove")
+        item.load()
+        assert item.lyrics == self.SYNCED
 
     def test_tag_changes_on_disk_are_still_detected(self):
         """Removing lyrics tags must not hide other changes from ``update``."""
@@ -1888,4 +1947,5 @@ class TestRemoveEmbeddedDatabaseCopy(PluginTestHelper):
         self.run_command("update", "--nomove", "--exclude-field", "lyrics")
 
         item.load()
+        assert item.title == "changed on disk"
         assert item.lyrics == self.SYNCED
