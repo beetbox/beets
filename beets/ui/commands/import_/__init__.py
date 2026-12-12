@@ -214,7 +214,7 @@ import_cmd.parser.add_option(
     "--nocopy",
     action="store_false",
     dest="copy",
-    help="don't copy tracks (opposite of -c)",
+    help="don't copy tracks (opposite of -c). Use -M to also disable moving",
 )
 import_cmd.parser.add_option(
     "-m",
