@@ -1639,3 +1639,60 @@ class TestLyricsFilesCommand(PluginTestHelper):
             self.run_command("lyrics", *cmd_args)
 
         assert item.filepath.with_suffix(".txt").exists() is expects_file
+
+
+class TestRemoveEmbeddedMtime(PluginTestHelper):
+    """``remove_embedded`` only writes the lyrics tags it rewrites."""
+
+    plugin = "lyrics"
+
+    SYNCED = "[00:01.00] synced\n[00:02.00] lyrics"
+
+    def _add_item_with_matching_tags(self) -> Item:
+        """Return an item whose embedded lyrics match the database ones."""
+        item = self.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write(tags={"synced_lyrics": Lyrics(self.SYNCED).sylt})
+        item.store()
+        item.load()
+        return item
+
+    def test_mtime_advances_for_an_up_to_date_file(self):
+        """A file which was in sync stays in sync, so it needs no rescan."""
+        item = self._add_item_with_matching_tags()
+        assert item.current_mtime() == item.mtime
+
+        self.run_command(
+            "lyrics", "--local", "--write-files", "--remove-embedded"
+        )
+
+        item.load()
+        assert item.filepath.with_suffix(".lrc").exists()
+        assert item.mtime == item.current_mtime()
+
+    def test_tag_changes_on_disk_are_still_detected(self):
+        """Removing lyrics tags must not hide other changes from ``update``."""
+        from mediafile import MediaFile
+
+        item = self._add_item_with_matching_tags()
+
+        # Somebody edits another tag outside beets: the file is now newer
+        # than the database knows about.
+        mediafile = MediaFile(item.path)
+        mediafile.update({"title": "changed on disk"})
+        mediafile.save()
+        item.mtime = int(item.current_mtime()) - 100
+        item.store()
+        item.load()
+        stored_mtime = int(item.mtime)
+
+        self.run_command(
+            "lyrics", "--local", "--write-files", "--remove-embedded"
+        )
+
+        item.load()
+        assert item.mtime == stored_mtime, "the file must stay newer"
+
+        self.run_command("update", "--nomove")
+
+        item.load()
+        assert item.title == "changed on disk"
