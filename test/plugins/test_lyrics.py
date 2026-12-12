@@ -1839,3 +1839,53 @@ class TestRemoveEmbeddedMtime(PluginTestHelper):
 
         item.load()
         assert item.title == "changed on disk"
+
+
+class TestRemoveEmbeddedDatabaseCopy(PluginTestHelper):
+    """The database copy of lyrics which left the file is not permanent."""
+
+    plugin = "lyrics"
+
+    SYNCED = "[00:01.00] synced\n[00:02.00] lyrics"
+
+    def _moved_lyrics(self) -> Item:
+        """Move the lyrics to a file, then edit the file outside beets."""
+        from mediafile import MediaFile
+
+        item = self.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write(tags={"synced_lyrics": Lyrics(self.SYNCED).sylt})
+        item.store()
+
+        self.run_command(
+            "lyrics", "--local", "--write-files", "--remove-embedded"
+        )
+
+        item.load()
+        assert not MediaFile(item.path).lyrics
+        assert item.lyrics == self.SYNCED
+
+        mediafile = MediaFile(item.path)
+        mediafile.update({"title": "changed on disk"})
+        mediafile.save()
+        item.mtime = int(item.current_mtime()) - 100
+        item.store()
+        item.load()
+        return item
+
+    def test_rescanning_the_file_clears_the_lyrics(self):
+        """Reading an item takes its lyrics from the file again."""
+        item = self._moved_lyrics()
+
+        self.run_command("update", "--nomove")
+
+        item.load()
+        assert not item.lyrics
+
+    def test_excluding_the_lyrics_field_keeps_the_copy(self):
+        """``update -e lyrics`` does not read the lyrics field back."""
+        item = self._moved_lyrics()
+
+        self.run_command("update", "--nomove", "--exclude-field", "lyrics")
+
+        item.load()
+        assert item.lyrics == self.SYNCED
