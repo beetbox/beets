@@ -1352,6 +1352,25 @@ class TestLyricsFiles(LyricsPluginMixin):
     @pytest.mark.parametrize(
         "plugin_config", [{"local": True, "write_files": True}]
     )
+    def test_carriage_returns_are_written_as_line_feeds(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """A lone ``\r`` reads back as a line feed, so it is written as one."""
+        item = self.add_track(
+            helper, tmp_path / "song.mp3", lyrics="first\rsecond\r\nthird"
+        )
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        file = tmp_path / "song.txt"
+        assert file.read_bytes() == b"first\nsecond\nthird\n"
+        os.utime(file, (1, 1))
+        lyrics_plugin.add_item_lyrics(item, write=False)
+        assert file.stat().st_mtime == 1.0, "the file was rewritten"
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
     @NOT_POSIX_OR_ROOT
     def test_unwritable_target_is_not_fatal(
         self, helper, lyrics_plugin, tmp_path, caplog
