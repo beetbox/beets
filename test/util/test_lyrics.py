@@ -117,6 +117,16 @@ class TestSyltToLrc:
                 "[100:00.00] past ninety-nine minutes",
                 id="three-digit-minutes",
             ),
+            pytest.param(
+                [("two\nlines", 1000)],
+                "[00:01.00] two lines",
+                id="line-break-becomes-a-space",
+            ),
+            pytest.param(
+                [("first", 1000), ("", 2000)],
+                "[00:01.00] first\n[00:02.00] ",
+                id="timed-blank-is-kept",
+            ),
         ],
     )
     def test_sylt_to_lrc(self, sylt, expected):

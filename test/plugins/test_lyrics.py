@@ -1479,6 +1479,115 @@ class TestLyricsFiles(LyricsPluginMixin):
             assert "Kept embedded lyrics" in caplog.text
 
     @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    def test_sylt_frames_written_from_the_database_are_removed(
+        self, helper, lyrics_plugin, caplog
+    ):
+        """``[00:01.100]`` comes back as ``[00:01.10]``, which still matches."""
+        import mutagen.id3
+
+        text = "[00:01.100] synced\n[00:02.00] lyrics"
+        item = helper.add_item_fixture(format="MP3", lyrics=text)
+        assert item.try_write(tags={"synced_lyrics": Lyrics(text).sylt})
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert not mutagen.File(item.path).tags.getall("SYLT"), (
+            "the frames hold the written lyrics"
+        )
+        assert "Kept embedded lyrics" not in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    @pytest.mark.parametrize(
+        "sylt_kwargs",
+        [
+            pytest.param({"format": 1, "type": 1}, id="mpeg-frame-timing"),
+            pytest.param({"format": 2, "type": 4}, id="not-lyrics"),
+        ],
+    )
+    def test_inconvertible_sylt_frame_blocks_removal(
+        self, helper, lyrics_plugin, sylt_kwargs, caplog
+    ):
+        """Clearing deletes every frame, so an unreadable one has to stay."""
+        import mutagen.id3
+
+        item = helper.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write()
+        audio = mutagen.File(item.path)
+        audio.tags.setall(
+            "SYLT",
+            [
+                mutagen.id3.SYLT(
+                    encoding=3,
+                    lang="eng",
+                    desc="",
+                    text=[("held nowhere else", 1000)],
+                    **sylt_kwargs,
+                )
+            ],
+        )
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (
+            item.filepath.with_suffix(".lrc").read_text(encoding="utf-8")
+            == self.SYNCED + "\n"
+        )
+        frames = mutagen.File(item.path).tags.getall("SYLT")
+        assert len(frames) == 1, "the frame must not be deleted"
+        assert "cannot be written to a lyrics file" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    @pytest.mark.parametrize(
+        "entries, publishes",
+        [
+            pytest.param([("two\nlines", 1000)], False, id="line-break"),
+            pytest.param([("one line", 1000)], True, id="plain-entry"),
+        ],
+    )
+    def test_only_convertible_sylt_frames_are_published(
+        self, helper, lyrics_plugin, entries, publishes
+    ):
+        """Frames without a faithful LRC spelling are not written out."""
+        import mutagen.id3
+
+        item = helper.add_item_fixture(format="MP3", lyrics="")
+        assert item.try_write()
+        audio = mutagen.File(item.path)
+        audio.tags.delall("USLT")
+        audio.tags.setall(
+            "SYLT",
+            [
+                mutagen.id3.SYLT(
+                    encoding=3,
+                    lang="eng",
+                    desc="",
+                    format=2,
+                    type=1,
+                    text=entries,
+                )
+            ],
+        )
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        sidecar = item.filepath.with_suffix(".lrc")
+        assert sidecar.exists() is publishes
+        if publishes:
+            assert (
+                sidecar.read_text(encoding="utf-8") == "[00:01.00] one line\n"
+            )
+
+    @pytest.mark.parametrize(
         "plugin_config", [{"local": True, "write_files": True}]
     )
     def test_timestamped_uslt_without_database_lyrics(
