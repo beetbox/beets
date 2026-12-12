@@ -29,7 +29,7 @@ from beets.autotag import string_dist
 from beets.dbcore import types
 from beets.dbcore.query import FalseQuery
 from beets.library import Item, parse_query_string
-from beets.util import FilesystemError, displayable_path, mkdirall, syspath
+from beets.util import FilesystemError, displayable_path, syspath
 from beets.util.config import sanitize_choices
 from beets.util.lyrics import INSTRUMENTAL_LYRICS, Lyrics, sylt_to_lrc
 
@@ -1410,8 +1410,16 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         """Write the lyrics of ``item`` to a sidecar file next to it: a
         ``.lrc`` file when synced, a ``.txt`` file otherwise. A file which
         already holds the same text keeps its modification time, and
-        ``remove_embedded`` additionally deletes the lyrics tags.
+        ``remove_embedded`` additionally deletes the lyrics tags. Nothing
+        is written for an item whose audio file is missing.
         """
+        if not os.path.isfile(syspath(item.path)):
+            self.warn(
+                "🔴 Not writing a lyrics file, audio file is missing: {}",
+                displayable_path(item.path),
+            )
+            return
+
         if (content := self.lyrics_for_file(item)) is None:
             self.debug("🔵 No lyrics to write: {}", item)
             return
@@ -1433,7 +1441,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             pass  # Missing or not UTF-8: write it below.
 
         try:
-            mkdirall(path)
+            # The sidecar directory exists whenever the audio file does.
             with tempfile.TemporaryDirectory(
                 dir=syspath(os.path.dirname(path))
             ) as directory:
@@ -1523,6 +1531,8 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         # Keep a copy in the database before dropping it from the file.
         if not (item.lyrics or "").strip():
             item.lyrics = text
+
+        was_up_to_date = True
 
         # `None` deletes a tag, except SYLT, which needs an empty list.
         try:

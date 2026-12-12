@@ -1185,6 +1185,13 @@ class TestLyricsFiles(LyricsPluginMixin):
         """Return the lyrics backend to configure."""
         return "lrclib"
 
+    @staticmethod
+    def add_track(helper, path: Path, **values) -> Item:
+        """Add an item together with the audio file it points at."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        return helper.add_item(path=str(path), **values)
+
     def test_disabled_by_default(
         self, monkeypatch, helper, lyrics_plugin, tmp_path
     ):
@@ -1222,7 +1229,7 @@ class TestLyricsFiles(LyricsPluginMixin):
         monkeypatch.setattr(
             lyrics_plugin, "find_lyrics", lambda _: Lyrics(lyrics_text)
         )
-        item = helper.add_item(path=str(tmp_path / "song.mp3"), lyrics="")
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics="")
 
         lyrics_plugin.add_item_lyrics(item, write=False)
 
@@ -1237,9 +1244,7 @@ class TestLyricsFiles(LyricsPluginMixin):
         self, helper, lyrics_plugin, requests_mock, tmp_path
     ):
         """Lyrics which are already stored need no network request."""
-        item = helper.add_item(
-            path=str(tmp_path / "song.mp3"), lyrics=self.SYNCED
-        )
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.SYNCED)
 
         lyrics_plugin.add_item_lyrics(item, write=False)
 
@@ -1256,7 +1261,7 @@ class TestLyricsFiles(LyricsPluginMixin):
     ):
         """Players look for a file named like the track, so keep the stem."""
         name = "01. Ünïcode – Song.flac"
-        item = helper.add_item(path=str(tmp_path / name), lyrics=self.SYNCED)
+        item = self.add_track(helper, tmp_path / name, lyrics=self.SYNCED)
 
         lyrics_plugin.add_item_lyrics(item, write=True)
 
@@ -1301,9 +1306,7 @@ class TestLyricsFiles(LyricsPluginMixin):
         self, helper, lyrics_plugin, tmp_path
     ):
         """Rewriting identical files would make players rescan the library."""
-        item = helper.add_item(
-            path=str(tmp_path / "song.mp3"), lyrics=self.PLAIN
-        )
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
         file = tmp_path / "song.txt"
         file.write_text(self.PLAIN + "\n", encoding="utf-8", newline="\n")
         modified = 1_600_000_000
@@ -1321,7 +1324,7 @@ class TestLyricsFiles(LyricsPluginMixin):
     ):
         """Storing CRLF would rewrite identical bytes and make players rescan."""
         text = "line one\r\nline two"
-        item = helper.add_item(path=str(tmp_path / "song.mp3"), lyrics=text)
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=text)
 
         lyrics_plugin.add_item_lyrics(item, write=False)
 
@@ -1338,9 +1341,7 @@ class TestLyricsFiles(LyricsPluginMixin):
         "plugin_config", [{"local": True, "write_files": True}]
     )
     def test_outdated_file_is_replaced(self, helper, lyrics_plugin, tmp_path):
-        item = helper.add_item(
-            path=str(tmp_path / "song.mp3"), lyrics=self.PLAIN
-        )
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
         file = tmp_path / "song.txt"
         file.write_text("outdated\n", encoding="utf-8")
 
@@ -1357,10 +1358,8 @@ class TestLyricsFiles(LyricsPluginMixin):
     ):
         readonly = tmp_path / "readonly"
         readonly.mkdir()
+        item = self.add_track(helper, readonly / "song.mp3", lyrics=self.PLAIN)
         os.chmod(readonly, 0o500)
-        item = helper.add_item(
-            path=str(readonly / "song.mp3"), lyrics=self.PLAIN
-        )
 
         try:
             lyrics_plugin.add_item_lyrics(item, write=False)
@@ -1560,21 +1559,56 @@ class TestLyricsFiles(LyricsPluginMixin):
         assert item.lyrics == self.SYNCED
 
     @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
     )
-    def test_uncreatable_directory_is_not_fatal(
-        self, helper, lyrics_plugin, caplog, tmp_path
+    @pytest.mark.parametrize("directory_exists", [False, True])
+    def test_missing_audio_file_writes_nothing(
+        self, helper, lyrics_plugin, caplog, tmp_path, directory_exists
     ):
-        """One track which cannot be written must not stop the others."""
-        blocked = tmp_path / "blocked"
-        blocked.write_text("", encoding="utf-8")
+        """A track whose file is gone must not recreate its directories."""
+        directory = tmp_path / "deleted album"
+        if directory_exists:
+            directory.mkdir()
         item = helper.add_item(
-            path=str(blocked / "song.mp3"), lyrics=self.PLAIN
+            path=str(directory / "song.mp3"), lyrics=self.PLAIN
         )
+        sidecar = directory / "song.txt"
+        if directory_exists:
+            sidecar.write_text("untouched\n", encoding="utf-8")
+            os.utime(sidecar, (1_600_000_000, 1_600_000_000))
 
         lyrics_plugin.add_item_lyrics(item, write=False)
 
-        assert "Could not write lyrics file" in caplog.text
+        assert "audio file is missing" in caplog.text
+        # The tags are not touched either: there is no file to read them from.
+        assert "Could not read lyrics tags" not in caplog.text
+        if directory_exists:
+            assert sidecar.read_text(encoding="utf-8") == "untouched\n"
+            assert sidecar.stat().st_mtime == 1_600_000_000
+        else:
+            assert not directory.exists()
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_missing_audio_file_does_not_stop_other_tracks(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """One track without a file must not stop the ones which have it."""
+        gone = helper.add_item(
+            path=str(tmp_path / "gone.mp3"), lyrics=self.PLAIN
+        )
+        present = self.add_track(
+            helper, tmp_path / "present.mp3", lyrics=self.PLAIN
+        )
+
+        lyrics_plugin.add_item_lyrics(gone, write=False)
+        lyrics_plugin.add_item_lyrics(present, write=False)
+
+        assert (tmp_path / "present.txt").read_text(encoding="utf-8") == (
+            self.PLAIN + "\n"
+        )
 
 
 class TestLyricsFilesCommand(PluginTestHelper):
@@ -1596,6 +1630,8 @@ class TestLyricsFilesCommand(PluginTestHelper):
         self, config_write_files, cmd_args, expects_file
     ):
         item = self.add_item(lyrics=self.PLAIN)
+        item.filepath.parent.mkdir(parents=True, exist_ok=True)
+        item.filepath.touch()  # the lyrics file goes next to the track
 
         with self.configure_plugin(
             {"local": True, "write_files": config_write_files}
