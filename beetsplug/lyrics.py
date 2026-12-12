@@ -1465,9 +1465,10 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         text, synced = content
 
         path = os.path.splitext(item.path)[0] + (b".lrc" if synced else b".txt")
-        # Write LF: the check below reads text, which folds CRLF, so keeping
-        # the CRLF of stored lyrics would rewrite the file on every run.
-        payload = f"{text}\n".replace("\r\n", "\n")
+        # Write LF: the check below reads text, which folds both CRLF and
+        # lone carriage returns, so keeping them would rewrite the file on
+        # every run.
+        payload = f"{text}\n".replace("\r\n", "\n").replace("\r", "\n")
         try:
             if Path(syspath(path)).read_text(encoding="utf-8") == payload:
                 self.debug(
