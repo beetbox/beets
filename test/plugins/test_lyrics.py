@@ -1768,6 +1768,21 @@ class TestLyricsFilesCommand(PluginTestHelper):
 
         assert item.filepath.with_suffix(".txt").exists() is expects_file
 
+    def test_remove_embedded_requires_write_files(self, helper, caplog):
+        """``--remove-embedded`` alone would delete lyrics going nowhere."""
+        from mediafile import MediaFile
+
+        item = helper.add_item_fixture(lyrics=self.PLAIN)
+        assert item.try_write()
+        assert MediaFile(item.path).lyrics == self.PLAIN
+
+        with self.configure_plugin({"local": True}):
+            self.run_command("lyrics", "--remove-embedded")
+
+        assert "Ignoring remove_embedded" in caplog.text
+        assert not item.filepath.with_suffix(".txt").exists()
+        assert MediaFile(item.path).lyrics == self.PLAIN
+
 
 class TestRemoveEmbeddedMtime(PluginTestHelper):
     """``remove_embedded`` only writes the lyrics tags it rewrites."""

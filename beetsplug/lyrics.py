@@ -1325,13 +1325,22 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             "--remove-embedded",
             action="store_true",
             default=self.config["remove_embedded"].get(),
-            help="remove the lyrics tags of tracks whose lyrics file was written",
+            help=(
+                "remove the lyrics tags of tracks whose lyrics file was"
+                " written (requires --write-files)"
+            ),
         )
 
         def func(lib: Library, opts: LyricsCLIOpts, args: list[str]) -> None:
             # The "write to files" option corresponds to the
             # import_write config value.
             self.config.set(vars(opts))
+            remove_embedded = self.config["remove_embedded"].get(bool)
+            if remove_embedded and not self.config["write_files"].get(bool):
+                self.warn(
+                    "🔴 Ignoring remove_embedded without write_files:"
+                    " the lyrics would be left nowhere"
+                )
             items = list(lib.items(args, limit=opts.limit))
             for item in items:
                 self.add_item_lyrics(item, ui.should_write())

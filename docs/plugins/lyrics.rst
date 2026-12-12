@@ -245,7 +245,9 @@ CRLF or lone carriage return in the stored lyrics becomes LF. Embedded lyrics
 can still be removed on these runs.
 
 With ``remove_embedded`` enabled the lyrics are deleted from the track's tags
-once its lyrics file has been written, which turns copying into moving:
+once its lyrics file has been written, which turns copying into moving. Without
+``write_files`` there is no file to move them into, so the option is ignored and
+a warning is logged:
 
 .. code-block:: yaml
 
