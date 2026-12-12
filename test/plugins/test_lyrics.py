@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 import textwrap
 from functools import partial
 from http import HTTPStatus
@@ -392,7 +394,7 @@ class TestLyricsPlugin(LyricsPluginMixin):
         calls = []
         monkeypatch.setattr(
             lyrics_plugin,
-            "add_item_lyrics",
+            "fetch_item_lyrics",
             lambda current_item, write: calls.append(
                 (current_item.title, write)
             ),
@@ -1062,6 +1064,11 @@ class TestLyricsSyltProperty:
                 id="over-one-minute",
             ),
             pytest.param(
+                "[100:00.00] past ninety-nine minutes",
+                [("past ninety-nine minutes", 6_000_000)],
+                id="over-hundred-minutes",
+            ),
+            pytest.param(
                 "plain lyrics without timestamps",
                 [],
                 id="plain-lyrics-have-no-sylt",
@@ -1159,3 +1166,786 @@ class TestSyncedLyricsWrite(LyricsPluginMixin):
         # USLT retains the full LRC text (with timestamps) so players that
         # parse LRC in USLT, and non-ID3 formats, continue to work.
         assert f.tags["USLT::XXX"].text == self.SYNCED_LRC
+
+
+NOT_POSIX_OR_ROOT = pytest.mark.skipif(
+    sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="requires a POSIX filesystem and an unprivileged user",
+)
+
+
+class TestLyricsFiles(LyricsPluginMixin):
+    """Tests for writing lyrics to files next to the tracks."""
+
+    SYNCED = "[00:01.00] synced\n[00:02.00] lyrics"
+    PLAIN = "plain lyrics"
+
+    @pytest.fixture
+    def backend_name(self):
+        """Return the lyrics backend to configure."""
+        return "lrclib"
+
+    @staticmethod
+    def add_track(helper, path: Path, **values) -> Item:
+        """Add an item together with the audio file it points at."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        return helper.add_item(path=str(path), **values)
+
+    def test_disabled_by_default(
+        self, monkeypatch, helper, lyrics_plugin, tmp_path
+    ):
+        """A plain run leaves the music directory untouched."""
+        monkeypatch.setattr(
+            lyrics_plugin, "find_lyrics", lambda _: Lyrics(self.SYNCED)
+        )
+        item = helper.add_item(path=str(tmp_path / "song.mp3"), lyrics="")
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert item.lyrics == self.SYNCED
+        assert list(tmp_path.iterdir()) == []
+
+    @pytest.mark.parametrize("plugin_config", [{"write_files": True}])
+    @pytest.mark.parametrize(
+        "lyrics_text, extension",
+        [
+            pytest.param(PLAIN, ".txt", id="plain"),
+            pytest.param(SYNCED, ".lrc", id="synced"),
+            pytest.param(
+                "[100:00.00] a very long track", ".lrc", id="synced-long-track"
+            ),
+        ],
+    )
+    def test_fetched_lyrics_are_written_to_a_file(
+        self,
+        monkeypatch,
+        helper,
+        lyrics_plugin,
+        lyrics_text,
+        extension,
+        tmp_path,
+    ):
+        monkeypatch.setattr(
+            lyrics_plugin, "find_lyrics", lambda _: Lyrics(lyrics_text)
+        )
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics="")
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (tmp_path / f"song{extension}").read_text(
+            encoding="utf-8"
+        ) == lyrics_text + "\n"
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_local_mode_writes_stored_lyrics(
+        self, helper, lyrics_plugin, requests_mock, tmp_path
+    ):
+        """Lyrics which are already stored need no network request."""
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.SYNCED)
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert not requests_mock.request_history
+        assert (tmp_path / "song.lrc").read_text(
+            encoding="utf-8"
+        ) == self.SYNCED + "\n"
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_filename_follows_the_audio_file(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """Players look for a file named like the track, so keep the stem."""
+        name = "01. Ünïcode – Song.flac"
+        item = self.add_track(helper, tmp_path / name, lyrics=self.SYNCED)
+
+        lyrics_plugin.add_item_lyrics(item, write=True)
+
+        assert (tmp_path / "01. Ünïcode – Song.lrc").exists()
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_lyrics_without_text_write_no_file(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """Neither an empty nor an instrumental match creates a file."""
+        item = helper.add_item(
+            path=str(tmp_path / "song.mp3"), lyrics="", lyrics_instrumental=True
+        )
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert list(tmp_path.iterdir()) == []
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_embedded_instrumental_marker_writes_no_file(
+        self, helper, lyrics_plugin
+    ):
+        """An embedded marker alone is no lyrics, so it gets no text file."""
+        item = helper.add_item_fixture(format="MP3", lyrics=self.PLAIN)
+        assert item.try_write(tags={"lyrics": "[Instrumental]"})
+        item.lyrics = ""
+        item.store()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert not item.filepath.with_suffix(".txt").exists()
+        assert not item.filepath.with_suffix(".lrc").exists()
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_unchanged_file_keeps_its_modification_time(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """Rewriting identical files would make players rescan the library."""
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
+        file = tmp_path / "song.txt"
+        file.write_text(self.PLAIN + "\n", encoding="utf-8", newline="\n")
+        modified = 1_600_000_000
+        os.utime(file, (modified, modified))
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert file.stat().st_mtime == modified
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_lyrics_with_crlf_are_written_as_lf_and_then_unchanged(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """Storing CRLF would rewrite identical bytes and make players rescan."""
+        text = "line one\r\nline two"
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=text)
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        file = tmp_path / "song.txt"
+        assert file.read_bytes() == b"line one\nline two\n"
+        modified = 1_600_000_000
+        os.utime(file, (modified, modified))
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert file.stat().st_mtime == modified
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_outdated_file_is_replaced(self, helper, lyrics_plugin, tmp_path):
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
+        file = tmp_path / "song.txt"
+        file.write_text("outdated\n", encoding="utf-8")
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert file.read_text(encoding="utf-8") == self.PLAIN + "\n"
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_carriage_returns_are_written_as_line_feeds(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """A lone ``\r`` reads back as a line feed, so it is written as one."""
+        item = self.add_track(
+            helper, tmp_path / "song.mp3", lyrics="first\rsecond\r\nthird"
+        )
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        file = tmp_path / "song.txt"
+        assert file.read_bytes() == b"first\nsecond\nthird\n"
+        os.utime(file, (1, 1))
+        lyrics_plugin.add_item_lyrics(item, write=False)
+        assert file.stat().st_mtime == 1.0, "the file was rewritten"
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    @NOT_POSIX_OR_ROOT
+    def test_unwritable_target_is_not_fatal(
+        self, helper, lyrics_plugin, tmp_path, caplog
+    ):
+        readonly = tmp_path / "readonly"
+        readonly.mkdir()
+        item = self.add_track(helper, readonly / "song.mp3", lyrics=self.PLAIN)
+        os.chmod(readonly, 0o500)
+
+        try:
+            lyrics_plugin.add_item_lyrics(item, write=False)
+        finally:
+            os.chmod(readonly, 0o700)
+
+        assert not (readonly / "song.txt").exists()
+        assert "Could not write lyrics file" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    @pytest.mark.parametrize("existing_sidecar", [False, True])
+    @pytest.mark.parametrize("stored_in_db", [False, True])
+    @pytest.mark.parametrize(
+        "text", [SYNCED, "[00:01.123] synced\n[00:02.005] lyrics"]
+    )
+    def test_embedded_lyrics_are_moved_to_the_file(
+        self, helper, lyrics_plugin, existing_sidecar, stored_in_db, text
+    ):
+        """Tags are emptied once the lyrics file holds the same lyrics."""
+        import mutagen
+
+        item = helper.add_item_fixture(format="MP3", lyrics=text)
+        assert item.try_write(tags={"synced_lyrics": Lyrics(text).sylt})
+        if not stored_in_db:
+            item.lyrics = ""
+            item.store()
+        sidecar = item.filepath.with_suffix(".lrc")
+        if existing_sidecar:
+            sidecar.write_text(text + "\n", encoding="utf-8")
+            os.utime(sidecar, (1_600_000_000, 1_600_000_000))
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert sidecar.read_text(encoding="utf-8") == text + "\n"
+        if existing_sidecar:
+            assert sidecar.stat().st_mtime == 1_600_000_000
+        tags = mutagen.File(item.path).tags
+        assert not tags.getall("USLT"), "USLT frame should be gone"
+        assert not tags.getall("SYLT"), "SYLT frame should be gone"
+        item.load()
+        assert item.lyrics == text, "the database keeps the lyrics"
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    def test_embedded_lyrics_which_differ_are_kept(
+        self, helper, lyrics_plugin, caplog
+    ):
+        """Lyrics which exist only in the file must not be deleted."""
+        import mutagen
+
+        item = helper.add_item_fixture(format="MP3", lyrics=self.PLAIN)
+        assert item.try_write(tags={"lyrics": "lyrics from elsewhere"})
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (
+            item.filepath.with_suffix(".txt").read_text(encoding="utf-8")
+            == self.PLAIN + "\n"
+        )
+        assert mutagen.File(item.path).tags["USLT::XXX"].text == (
+            "lyrics from elsewhere"
+        )
+        assert "Kept embedded lyrics" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    @pytest.mark.parametrize("extra", [None, "another translation"])
+    def test_multiple_plain_lyrics(self, helper, lyrics_plugin, caplog, extra):
+        """Keep the entire tag if another value differs."""
+        import mutagen
+
+        item = helper.add_item_fixture(format="FLAC", lyrics=self.PLAIN)
+        audio = mutagen.File(item.path)
+        values = [self.PLAIN, extra] if extra else [self.PLAIN]
+        audio["LYRICS"] = values
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (
+            item.filepath.with_suffix(".txt").read_text(encoding="utf-8")
+            == self.PLAIN + "\n"
+        )
+        audio = mutagen.File(item.path)
+        if extra:
+            assert audio["LYRICS"] == values
+            assert "Kept embedded lyrics" in caplog.text
+        else:
+            assert "LYRICS" not in audio
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    def test_different_uslt_translation_blocks_removal(
+        self, helper, lyrics_plugin, caplog
+    ):
+        import mutagen.id3
+
+        item = helper.add_item_fixture(format="MP3", lyrics=self.PLAIN)
+        assert item.try_write()
+        audio = mutagen.File(item.path)
+        audio.tags.add(
+            mutagen.id3.USLT(encoding=3, lang="fra", desc="fr", text="paroles")
+        )
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert len(mutagen.File(item.path).tags.getall("USLT")) == 2
+        assert "Kept embedded lyrics" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    @pytest.mark.parametrize("all_frames_match", [False, True])
+    def test_extra_sylt_frames_are_kept_or_removed(
+        self, helper, lyrics_plugin, all_frames_match, caplog
+    ):
+        """Clearing SYLT deletes all frames, so all of them must match."""
+        import mutagen.id3
+        from mediafile import MediaFile
+
+        hidden = [("lyrics held nowhere else", 1000)]
+        item = helper.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write(
+            tags={
+                "synced_lyrics": (
+                    Lyrics(self.SYNCED).sylt if all_frames_match else hidden
+                )
+            }
+        )
+        audio = mutagen.File(item.path)
+        audio.tags.add(
+            mutagen.id3.SYLT(
+                encoding=3,
+                lang="eng",
+                format=2,
+                type=1,
+                text=Lyrics(self.SYNCED).sylt,
+            )
+        )
+        audio.save()
+        # Only the first frame is visible to mediafile, and it does match.
+        assert MediaFile(item.path).synced_lyrics == Lyrics(self.SYNCED).sylt
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (
+            item.filepath.with_suffix(".lrc").read_text(encoding="utf-8")
+            == self.SYNCED + "\n"
+        )
+        frames = mutagen.File(item.path).tags.getall("SYLT")
+        if all_frames_match:
+            assert not frames
+            assert "Kept embedded lyrics" not in caplog.text
+        else:
+            assert len(frames) == 2, "lyrics never copied must survive"
+            assert "Kept embedded lyrics" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    def test_sylt_frames_written_from_the_database_are_removed(
+        self, helper, lyrics_plugin, caplog
+    ):
+        """``[00:01.100]`` comes back as ``[00:01.10]``, which still matches."""
+        import mutagen.id3
+
+        text = "[00:01.100] synced\n[00:02.00] lyrics"
+        item = helper.add_item_fixture(format="MP3", lyrics=text)
+        assert item.try_write(tags={"synced_lyrics": Lyrics(text).sylt})
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert not mutagen.File(item.path).tags.getall("SYLT"), (
+            "the frames hold the written lyrics"
+        )
+        assert "Kept embedded lyrics" not in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    @pytest.mark.parametrize(
+        "sylt_kwargs",
+        [
+            pytest.param({"format": 1, "type": 1}, id="mpeg-frame-timing"),
+            pytest.param({"format": 2, "type": 4}, id="not-lyrics"),
+        ],
+    )
+    def test_inconvertible_sylt_frame_blocks_removal(
+        self, helper, lyrics_plugin, sylt_kwargs, caplog
+    ):
+        """Clearing deletes every frame, so an unreadable one has to stay."""
+        import mutagen.id3
+
+        item = helper.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write()
+        audio = mutagen.File(item.path)
+        audio.tags.setall(
+            "SYLT",
+            [
+                mutagen.id3.SYLT(
+                    encoding=3,
+                    lang="eng",
+                    desc="",
+                    text=[("held nowhere else", 1000)],
+                    **sylt_kwargs,
+                )
+            ],
+        )
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (
+            item.filepath.with_suffix(".lrc").read_text(encoding="utf-8")
+            == self.SYNCED + "\n"
+        )
+        frames = mutagen.File(item.path).tags.getall("SYLT")
+        assert len(frames) == 1, "the frame must not be deleted"
+        assert "cannot be written to a lyrics file" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    @pytest.mark.parametrize(
+        "entries, publishes",
+        [
+            pytest.param([("two\nlines", 1000)], False, id="line-break"),
+            pytest.param([("one line", 1000)], True, id="plain-entry"),
+        ],
+    )
+    def test_only_convertible_sylt_frames_are_published(
+        self, helper, lyrics_plugin, entries, publishes
+    ):
+        """Frames without a faithful LRC spelling are not written out."""
+        import mutagen.id3
+
+        item = helper.add_item_fixture(format="MP3", lyrics="")
+        assert item.try_write()
+        audio = mutagen.File(item.path)
+        audio.tags.delall("USLT")
+        audio.tags.setall(
+            "SYLT",
+            [
+                mutagen.id3.SYLT(
+                    encoding=3,
+                    lang="eng",
+                    desc="",
+                    format=2,
+                    type=1,
+                    text=entries,
+                )
+            ],
+        )
+        audio.save()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        sidecar = item.filepath.with_suffix(".lrc")
+        assert sidecar.exists() is publishes
+        if publishes:
+            assert (
+                sidecar.read_text(encoding="utf-8") == "[00:01.00] one line\n"
+            )
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_timestamped_uslt_without_database_lyrics(
+        self, helper, lyrics_plugin
+    ):
+        item = helper.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write(tags={"synced_lyrics": []})
+        item.lyrics = ""
+        item.store()
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert (
+            item.filepath.with_suffix(".lrc").read_text(encoding="utf-8")
+            == self.SYNCED + "\n"
+        )
+        assert not item.filepath.with_suffix(".txt").exists()
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"write_files": True, "remove_embedded": True}]
+    )
+    def test_import_does_not_publish_sidecars(
+        self, helper, lyrics_plugin, monkeypatch, tmp_path
+    ):
+        item = helper.add_item(path=str(tmp_path / "song.mp3"), lyrics="")
+        monkeypatch.setattr(
+            lyrics_plugin, "find_lyrics", lambda _: Lyrics(self.SYNCED)
+        )
+        task = SimpleNamespace(imported_items=lambda: [item])
+
+        lyrics_plugin.imported(None, task)
+
+        assert item.lyrics == self.SYNCED
+        assert list(tmp_path.iterdir()) == []
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    def test_failed_replace_preserves_sidecar_and_tags(
+        self, helper, lyrics_plugin, monkeypatch, caplog
+    ):
+        from mediafile import MediaFile
+
+        item = helper.add_item_fixture(format="MP3", lyrics=self.PLAIN)
+        assert item.try_write()
+        sidecar = item.filepath.with_suffix(".txt")
+        sidecar.write_text("previous lyrics", encoding="utf-8")
+        before = set(sidecar.parent.iterdir())
+
+        def fail_replace(*args):
+            raise OSError("replacement failed")
+
+        monkeypatch.setattr(os, "replace", fail_replace)
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert sidecar.read_text(encoding="utf-8") == "previous lyrics"
+        assert MediaFile(item.path).lyrics == self.PLAIN
+        assert set(sidecar.parent.iterdir()) == before
+        assert "Could not write lyrics file" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    def test_other_tags_are_left_untouched(self, helper, lyrics_plugin):
+        """Moving lyrics out of a file must not rewrite unrelated tags."""
+        import mutagen
+
+        item = helper.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write(tags={"title": "Title on disk"})
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        tags = mutagen.File(item.path).tags
+        assert tags["TIT2"].text[0] == "Title on disk"
+        assert not tags.getall("USLT"), "USLT frame should be gone"
+        assert item.lyrics == self.SYNCED
+
+    @pytest.mark.parametrize(
+        "plugin_config",
+        [{"local": True, "write_files": True, "remove_embedded": True}],
+    )
+    @pytest.mark.parametrize("directory_exists", [False, True])
+    def test_missing_audio_file_writes_nothing(
+        self, helper, lyrics_plugin, caplog, tmp_path, directory_exists
+    ):
+        """A track whose file is gone must not recreate its directories."""
+        directory = tmp_path / "deleted album"
+        if directory_exists:
+            directory.mkdir()
+        item = helper.add_item(
+            path=str(directory / "song.mp3"), lyrics=self.PLAIN
+        )
+        sidecar = directory / "song.txt"
+        if directory_exists:
+            sidecar.write_text("untouched\n", encoding="utf-8")
+            os.utime(sidecar, (1_600_000_000, 1_600_000_000))
+
+        lyrics_plugin.add_item_lyrics(item, write=False)
+
+        assert "audio file is missing" in caplog.text
+        # The tags are not touched either: there is no file to read them from.
+        assert "Could not read lyrics tags" not in caplog.text
+        if directory_exists:
+            assert sidecar.read_text(encoding="utf-8") == "untouched\n"
+            assert sidecar.stat().st_mtime == 1_600_000_000
+        else:
+            assert not directory.exists()
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
+    def test_missing_audio_file_does_not_stop_other_tracks(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """One track without a file must not stop the ones which have it."""
+        gone = helper.add_item(
+            path=str(tmp_path / "gone.mp3"), lyrics=self.PLAIN
+        )
+        present = self.add_track(
+            helper, tmp_path / "present.mp3", lyrics=self.PLAIN
+        )
+
+        lyrics_plugin.add_item_lyrics(gone, write=False)
+        lyrics_plugin.add_item_lyrics(present, write=False)
+
+        assert (tmp_path / "present.txt").read_text(encoding="utf-8") == (
+            self.PLAIN + "\n"
+        )
+
+
+class TestLyricsFilesCommand(PluginTestHelper):
+    """The ``--write-files`` option of the ``lyrics`` command."""
+
+    plugin = "lyrics"
+
+    PLAIN = "plain lyrics"
+
+    @pytest.mark.parametrize(
+        "config_write_files, cmd_args, expects_file",
+        [
+            pytest.param(False, (), False, id="disabled-by-default"),
+            pytest.param(False, ("--write-files",), True, id="cli-enables"),
+            pytest.param(True, (), True, id="config-enables"),
+        ],
+    )
+    def test_write_files_option(
+        self, config_write_files, cmd_args, expects_file
+    ):
+        item = self.add_item(lyrics=self.PLAIN)
+        item.filepath.parent.mkdir(parents=True, exist_ok=True)
+        item.filepath.touch()  # the lyrics file goes next to the track
+
+        with self.configure_plugin(
+            {"local": True, "write_files": config_write_files}
+        ):
+            self.run_command("lyrics", *cmd_args)
+
+        assert item.filepath.with_suffix(".txt").exists() is expects_file
+
+    def test_remove_embedded_requires_write_files(self, helper, caplog):
+        """``--remove-embedded`` alone would delete lyrics going nowhere."""
+        from mediafile import MediaFile
+
+        item = helper.add_item_fixture(lyrics=self.PLAIN)
+        assert item.try_write()
+        assert MediaFile(item.path).lyrics == self.PLAIN
+
+        with self.configure_plugin({"local": True}):
+            self.run_command("lyrics", "--remove-embedded")
+
+        assert "Ignoring remove_embedded" in caplog.text
+        assert not item.filepath.with_suffix(".txt").exists()
+        assert MediaFile(item.path).lyrics == self.PLAIN
+
+
+class TestRemoveEmbeddedMtime(PluginTestHelper):
+    """``remove_embedded`` only writes the lyrics tags it rewrites."""
+
+    plugin = "lyrics"
+
+    SYNCED = "[00:01.00] synced\n[00:02.00] lyrics"
+
+    def _add_item_with_matching_tags(self) -> Item:
+        """Return an item whose embedded lyrics match the database ones."""
+        item = self.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write(tags={"synced_lyrics": Lyrics(self.SYNCED).sylt})
+        item.store()
+        item.load()
+        return item
+
+    @pytest.mark.parametrize("stored_in_db", [False, True])
+    def test_mtime_advances_for_an_up_to_date_file(self, stored_in_db):
+        """A file which was in sync stays in sync, so it needs no rescan."""
+        item = self._add_item_with_matching_tags()
+        if not stored_in_db:
+            item.lyrics = ""
+            item.mtime = item.current_mtime()
+            item.store()
+        assert item.current_mtime() == item.mtime
+
+        self.run_command(
+            "lyrics", "--local", "--write-files", "--remove-embedded"
+        )
+
+        item.load()
+        assert item.filepath.with_suffix(".lrc").exists()
+        assert item.mtime == item.current_mtime()
+
+        self.run_command("update", "--nomove")
+        item.load()
+        assert item.lyrics == self.SYNCED
+
+    def test_tag_changes_on_disk_are_still_detected(self):
+        """Removing lyrics tags must not hide other changes from ``update``."""
+        from mediafile import MediaFile
+
+        item = self._add_item_with_matching_tags()
+
+        # Somebody edits another tag outside beets: the file is now newer
+        # than the database knows about.
+        mediafile = MediaFile(item.path)
+        mediafile.update({"title": "changed on disk"})
+        mediafile.save()
+        item.mtime = int(item.current_mtime()) - 100
+        item.store()
+        item.load()
+        stored_mtime = int(item.mtime)
+
+        self.run_command(
+            "lyrics", "--local", "--write-files", "--remove-embedded"
+        )
+
+        item.load()
+        assert item.mtime == stored_mtime, "the file must stay newer"
+
+        self.run_command("update", "--nomove")
+
+        item.load()
+        assert item.title == "changed on disk"
+
+
+class TestRemoveEmbeddedDatabaseCopy(PluginTestHelper):
+    """The database copy of lyrics which left the file is not permanent."""
+
+    plugin = "lyrics"
+
+    SYNCED = "[00:01.00] synced\n[00:02.00] lyrics"
+
+    def _moved_lyrics(self) -> Item:
+        """Move the lyrics to a file, then edit the file outside beets."""
+        from mediafile import MediaFile
+
+        item = self.add_item_fixture(format="MP3", lyrics=self.SYNCED)
+        assert item.try_write(tags={"synced_lyrics": Lyrics(self.SYNCED).sylt})
+        item.store()
+
+        self.run_command(
+            "lyrics", "--local", "--write-files", "--remove-embedded"
+        )
+
+        item.load()
+        assert not MediaFile(item.path).lyrics
+        assert item.lyrics == self.SYNCED
+
+        mediafile = MediaFile(item.path)
+        mediafile.update({"title": "changed on disk"})
+        mediafile.save()
+        item.mtime = int(item.current_mtime()) - 100
+        item.store()
+        item.load()
+        return item
+
+    def test_rescanning_the_file_clears_the_lyrics(self):
+        """Reading an item takes its lyrics from the file again."""
+        item = self._moved_lyrics()
+
+        self.run_command("update", "--nomove")
+
+        item.load()
+        assert not item.lyrics
+
+    def test_excluding_the_lyrics_field_keeps_the_copy(self):
+        """``update -e lyrics`` does not read the lyrics field back."""
+        item = self._moved_lyrics()
+
+        self.run_command("update", "--nomove", "--exclude-field", "lyrics")
+
+        item.load()
+        assert item.title == "changed on disk"
+        assert item.lyrics == self.SYNCED

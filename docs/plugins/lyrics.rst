@@ -70,9 +70,11 @@ Default configuration:
           url: https://api.lrcmux.dev
           sources: []
         print: no
+        remove_embedded: no
         rest_directory: null
         sources: [lrclib, google, genius, lrcmux]
         synced: no
+        write_files: no
 
 The available options are:
 
@@ -133,6 +135,10 @@ The available options are:
     providers.
 
 - **print**: Print lyrics to the console.
+- **remove_embedded**: Delete the lyrics from a track's tags after its lyrics
+  file has been written, so that the lyrics live in one place instead of two.
+  Tags which hold lyrics that differ from the ones that were written are kept
+  and a warning is logged. Requires ``write_files``. Default: ``no``.
 - **rest_directory**: The directory to which reStructuredText_ (ReST) rendered
   lyric documents will be output. See :ref:`rendering-lyrics`.
 - **sources**: List of sources to search for lyrics. An asterisk ``*`` expands
@@ -148,6 +154,9 @@ The available options are:
   and plain text (without timestamps) in the ``USLT`` (unsynchronized lyrics)
   frame, so players that support only one of the two formats can still show the
   correct lyrics.
+- **write_files**: Write the lyrics of each track to a file next to it: synced
+  lyrics go into a ``.lrc`` file and plain lyrics into a ``.txt`` one. See
+  :ref:`lyrics-files`. Default: ``no``.
 
 .. _beets custom search engine: https://cse.google.com/cse?cx=009217259823014548361:lndtuqkycfu
 
@@ -176,8 +185,99 @@ lyrics without touching tracks that already have a synced version. Use
 ``--no-keep-synced`` to override a ``keep_synced: yes`` configuration for a
 single command run.
 
+To look for synced replacements for plain or missing lyrics, set ``synced: yes``
+in the plugin configuration and run:
+
+.. code-block:: bash
+
+    beet lyrics --force --keep-synced
+
+This skips tracks whose database lyrics already contain timestamps. It prefers
+synced results but can still accept plain lyrics when synced lyrics are not
+available. It does not inspect sidecars or SYLT-only tags to decide what to
+skip.
+
 Inversely, the ``-l, --local`` option restricts operations to lyrics that are
 locally available, which show lyrics faster without using the network at all.
+
+The ``--write-files`` option writes the lyrics of each matched track to a file
+next to it, and ``--remove-embedded`` additionally deletes them from the file's
+tags. See :ref:`lyrics-files`.
+
+.. _lyrics-files:
+
+Writing Lyrics to Files
+-----------------------
+
+Some players support separate lyrics files next to the tracks. Enable the
+``write_files`` option, or pass ``--write-files`` to the ``lyrics`` command, to
+write one for every matched track with available lyrics. This applies only to
+the ``lyrics`` command, not automatic fetching during import.
+
+beets writes a ``.lrc`` file when the lyrics are synced, that is when they carry
+``[mm:ss.xx]`` timestamps, and a ``.txt`` file when they are not. That is the
+distinction players make between synced and plain lyrics. The file is named
+exactly like the audio file and placed in the same directory, because that is
+how players find it:
+
+.. code-block:: text
+
+    The Beatles/1962-1966/
+    |-- 01 Please Please Me.flac
+    `-- 01 Please Please Me.lrc
+
+The database text takes precedence, including any ``original / translation``
+text. If it is empty, beets uses embedded lyrics instead. On MP3s, beets prefers
+the first supported ``SYLT`` frame over ``USLT``. It only uses ``SYLT`` frames
+that contain lyrics, use millisecond timestamps and have no line breaks within
+an entry. Each timed entry becomes one LRC line, so syllable-timed lyrics appear
+one syllable per line.
+
+beets overwrites an existing ``.lrc`` or ``.txt`` file at the target path
+without asking, even if you edited it by hand. The replacement is atomic, so a
+failed write does not truncate the previous file. A file with the other
+extension is left alone.
+
+To write lyrics that your library already has, without downloading anything,
+combine the option with ``--local``:
+
+.. code-block:: bash
+
+    beet lyrics --local --write-files
+
+A file which already contains the same lyrics is left alone, so its modification
+time does not change. Files are written as UTF-8 with LF line endings, so any
+CRLF or lone carriage return in the stored lyrics becomes LF. Embedded lyrics
+can still be removed on these runs.
+
+With ``remove_embedded`` enabled the lyrics are deleted from the track's tags
+once its lyrics file has been written, which turns copying into moving. Without
+``write_files`` there is no file to move them into, so the option is ignored and
+a warning is logged:
+
+.. code-block:: yaml
+
+    lyrics:
+        write_files: yes
+        remove_embedded: yes
+
+The plugin removes only the ``lyrics`` tag (``USLT`` on MP3s) and the ``SYLT``
+frames. If the plain lyrics differ from the sidecar or any ``SYLT`` frame is
+unsupported or differs, beets keeps all the lyrics tags and logs a warning.
+
+Removing the tags leaves a copy in the database. If :ref:`write-cmd` writes the
+track's tags while that copy exists, it puts the lyrics back in the audio file.
+Conversely, when ``beet update`` rescans a changed audio file with no lyrics
+tags, it clears the database copy. To keep the lyrics when updating other
+fields, run:
+
+.. code-block:: bash
+
+    beet update --exclude-field lyrics
+
+The plugin does not track sidecars or read them back into the library. Moving,
+renaming or deleting a track leaves its sidecar behind. Move or rename the
+sidecar yourself if it holds the only copy of the lyrics.
 
 .. _rendering-lyrics:
 
