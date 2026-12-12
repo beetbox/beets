@@ -1145,17 +1145,56 @@ BACKEND_BY_NAME = {
 }
 
 
-def sylt_frames(mediafile: MediaFile) -> list[list[tuple[str, int]]]:
-    """Return the ``(text, timestamp)`` pairs of every SYLT frame.
+#: SYLT timestamp format which counts milliseconds, not MPEG frames.
+SYLT_MILLISECONDS = 2
+#: SYLT content type which holds lyrics rather than events or notes.
+SYLT_LYRICS = 1
 
-    :attr:`MediaFile.synced_lyrics` reads only the first frame, while
-    clearing the tag deletes all of them.
+
+class SyltFrame(NamedTuple):
+    """An ID3 ``SYLT`` frame: its entries and the metadata to read them."""
+
+    entries: list[tuple[str, int]]
+    format: int
+    type: int
+
+    @property
+    def convertible(self) -> bool:
+        """Whether the frame can be reproduced in a lyrics file."""
+        return (
+            self.format == SYLT_MILLISECONDS
+            and self.type == SYLT_LYRICS
+            and not any(
+                "\n" in text or "\r" in text for text, _ in self.entries
+            )
+        )
+
+
+def sylt_frames(mediafile: MediaFile) -> list[SyltFrame]:
+    """Return every SYLT frame of ``mediafile``, which may have none.
+
+    mediafile reads only the first frame, but clearing the tag deletes all.
     """
     tags = getattr(mediafile.mgfile, "tags", None)
     if getall := getattr(tags, "getall", None):
-        return [list(frame.text) for frame in getall("SYLT")]
+        return [
+            SyltFrame(list(frame.text), frame.format, frame.type)
+            for frame in getall("SYLT")
+        ]
 
     return []
+
+
+def sylt_frame_matches(
+    frame: SyltFrame, text: str, sylt: list[tuple[str, int]]
+) -> bool:
+    """Whether ``frame`` holds exactly the lyrics written as ``text``.
+
+    One moment may be spelled with two or three fractional digits.
+    """
+    return frame.entries == sylt or (
+        sylt_to_lrc(frame.entries).strip() == text.strip()
+    )
 
 
 class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
@@ -1477,10 +1516,11 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         with suppress(OSError, UnreadableFileError):
             mediafile = MediaFile(syspath(item.path))
 
-            if (sylt := mediafile.synced_lyrics) and (
-                text := sylt_to_lrc(sylt).strip()
-            ):
-                return text, True
+            for frame in sylt_frames(mediafile):
+                if frame.convertible and (
+                    text := sylt_to_lrc(frame.entries).strip()
+                ):
+                    return text, True
 
             lyrics = Lyrics((mediafile.lyrics or "").strip())
             if lyrics.text:
@@ -1510,21 +1550,22 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         if not (mediafile.lyrics or frames):
             return
 
-        embedded = []
-        if mediafile.lyrics:
-            embedded.append(mediafile.lyrics.strip())
-        # Clearing the tag deletes every SYLT frame, so all of them have to
-        # match, not only the first one which mediafile reads back.
-        embedded += [
-            sylt_to_lrc(frame).strip()
-            for frame in frames
-            if frame != lyrics.sylt
-        ]
+        kept = []
+        if mediafile.lyrics and mediafile.lyrics.strip() != text.strip():
+            kept.append("the plain lyrics tag differs")
+        # Clearing deletes every SYLT frame, so each one has to be provably
+        # copied, not only the first one which mediafile reads.
+        for frame in frames:
+            if not frame.convertible:
+                kept.append("a SYLT frame cannot be written to a lyrics file")
+            elif not sylt_frame_matches(frame, text, lyrics.sylt):
+                kept.append("a SYLT frame holds different lyrics")
 
-        if any(value != text.strip() for value in embedded):
+        if kept:
             self.warn(
-                "🔴 Kept embedded lyrics in {}: they differ from the lyrics file",
+                "🔴 Kept embedded lyrics in {}: {}",
                 displayable_path(item.path),
+                " and ".join(kept),
             )
             return
 
