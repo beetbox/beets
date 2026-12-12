@@ -1532,7 +1532,9 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         if not (item.lyrics or "").strip():
             item.lyrics = text
 
-        was_up_to_date = True
+        # `beet update` skips up-to-date files, so the stored mtime may only
+        # advance when the file held no unsynchronised change beforehand.
+        was_up_to_date = item.current_mtime() <= item.mtime
 
         # `None` deletes a tag, except SYLT, which needs an empty list.
         try:
@@ -1546,7 +1548,8 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             )
             return
 
-        item.mtime = item.current_mtime()
+        if was_up_to_date:
+            item.mtime = item.current_mtime()
         item.store()
         self.info("🟢 Removed embedded lyrics: {}", item)
 
