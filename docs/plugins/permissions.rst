@@ -29,7 +29,7 @@ library directory are not changed.
 
 If the plugin cannot set the configured permissions, for example on a network
 share that does not support changing modes, it logs a warning such as
-``could not set permissions on`` followed by the path, and continues. The file itself
-is still imported and is not removed or left in a broken state. To avoid the
-warning, either configure permissions that the filesystem accepts or disable the
-plugin for that library.
+``could not set permissions on`` followed by the path, and continues. The file
+itself is still imported and is not removed or left in a broken state. To avoid
+the warning, either configure permissions that the filesystem accepts or disable
+the plugin for that library.
