@@ -241,8 +241,8 @@ combine the option with ``--local``:
 
 A file which already contains the same lyrics is left alone, so its modification
 time does not change. Files are written as UTF-8 with LF line endings, so any
-CRLF in the stored lyrics becomes LF. Embedded lyrics can still be removed on
-these runs.
+CRLF or lone carriage return in the stored lyrics becomes LF. Embedded lyrics
+can still be removed on these runs.
 
 With ``remove_embedded`` enabled the lyrics are deleted from the track's tags
 once its lyrics file has been written, which turns copying into moving:
