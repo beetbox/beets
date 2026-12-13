@@ -469,8 +469,8 @@ class ImportTask(BaseImportTask):
                 old_album.remove(with_items=False)
                 if artpath:
                     _delete_library_file(
-                    lib, artpath, "duplicate album art", delete_files
-                )
+                        lib, artpath, "duplicate album art", delete_files
+                    )
             elif not grafted:
                 # Partial overlap: keep the album together by moving the
                 # kept new items onto the surviving old album, rather than
