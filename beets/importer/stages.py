@@ -357,7 +357,22 @@ def manipulate_files(session: ImportSession, task: ImportTask) -> None:
             DuplicateAction.REMOVE,
             DuplicateAction.UPGRADE,
         ):
-            task.remove_duplicates(session.lib)
+            # In database-only setups (no write/move/copy/link/
+            # hardlink/reflink) the old duplicate's file is the user's
+            # source file, so removing the duplicate must not delete
+            # it; only the database entry goes away.
+            delete_files = any(
+                session.config[option]
+                for option in (
+                    "write",
+                    "move",
+                    "copy",
+                    "link",
+                    "hardlink",
+                    "reflink",
+                )
+            )
+            task.remove_duplicates(session.lib, delete_files=delete_files)
 
         if session.config["move"]:
             operation = MoveOperation.MOVE
