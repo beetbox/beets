@@ -162,11 +162,23 @@ def resolve_upgrade_target(
 
 
 def _delete_library_file(
-    lib: library.Library, path: Path, description: str
+    lib: library.Library,
+    path: Path,
+    description: str,
+    delete_files: bool = True,
 ) -> None:
     """Delete a file inside the library directory and prune any
     directories left empty by its removal.
+
+    With ``delete_files`` disabled the file is left in place: in
+    database-only setups (no write/move/copy/link/hardlink/reflink)
+    the "old" duplicate file is the user's source file, not a copy
+    beets placed in the library, so removing the duplicate must not
+    delete it.
     """
+    if not delete_files:
+        log.debug("keeping {} {} (file operations disabled)", description, path)
+        return
     if lib.contains(path):
         log.debug("deleting {} {}", description, path)
         util.remove(path)
@@ -402,9 +414,11 @@ class ImportTask(BaseImportTask):
             duplicate_items += album.items()
         return duplicate_items
 
-    def remove_duplicates(self, lib: library.Library) -> None:
+    def remove_duplicates(
+        self, lib: library.Library, delete_files: bool = True
+    ) -> None:
         if self._upgrade_superseded is not None:
-            self._remove_upgrade_duplicates(lib)
+            self._remove_upgrade_duplicates(lib, delete_files=delete_files)
             return
 
         duplicate_albums = self.find_duplicates(lib)
@@ -413,15 +427,21 @@ class ImportTask(BaseImportTask):
         for album in duplicate_albums:
             for item in album.items():
                 item.remove(with_album=False)
-                _delete_library_file(lib, item.filepath, "duplicate")
+                _delete_library_file(
+                    lib, item.filepath, "duplicate", delete_files
+                )
 
             artpath = album.art_filepath
             album.remove(with_items=False)
 
             if artpath:
-                _delete_library_file(lib, artpath, "duplicate album art")
+                _delete_library_file(
+                    lib, artpath, "duplicate album art", delete_files
+                )
 
-    def _remove_upgrade_duplicates(self, lib: library.Library) -> None:
+    def _remove_upgrade_duplicates(
+        self, lib: library.Library, delete_files: bool = True
+    ) -> None:
         """Remove only the old items superseded by an upgrade.
 
         Unlike plain `remove`, this never deletes tracks that weren't
@@ -435,7 +455,7 @@ class ImportTask(BaseImportTask):
         log.debug("upgrade: removing {} superseded item(s)", len(superseded))
         for item in superseded:
             item.remove(with_album=False)
-            _delete_library_file(lib, item.filepath, "superseded")
+            _delete_library_file(lib, item.filepath, "superseded", delete_files)
 
         grafted = False
         for album_id in self._upgrade_old_albums or []:
@@ -448,7 +468,9 @@ class ImportTask(BaseImportTask):
                 artpath = old_album.art_filepath
                 old_album.remove(with_items=False)
                 if artpath:
-                    _delete_library_file(lib, artpath, "duplicate album art")
+                    _delete_library_file(
+                    lib, artpath, "duplicate album art", delete_files
+                )
             elif not grafted:
                 # Partial overlap: keep the album together by moving the
                 # kept new items onto the surviving old album, rather than
@@ -918,18 +940,22 @@ class SingletonImportTask(ImportTask):
 
     duplicate_items = find_duplicates
 
-    def remove_duplicates(self, lib: library.Library) -> None:
+    def remove_duplicates(
+        self, lib: library.Library, delete_files: bool = True
+    ) -> None:
         if self._upgrade_superseded is not None:
-            self._remove_upgrade_duplicates(lib)
+            self._remove_upgrade_duplicates(lib, delete_files=delete_files)
             return
 
         duplicate_items = self.find_duplicates(lib)
         log.debug("removing {} old duplicated items", len(duplicate_items))
         for item in duplicate_items:
             item.remove()
-            _delete_library_file(lib, item.filepath, "duplicate")
+            _delete_library_file(lib, item.filepath, "duplicate", delete_files)
 
-    def _remove_upgrade_duplicates(self, lib: library.Library) -> None:
+    def _remove_upgrade_duplicates(
+        self, lib: library.Library, delete_files: bool = True
+    ) -> None:
         """Remove the superseded old item(s).
 
         Singleton duplicate detection only ever matches other
@@ -940,7 +966,7 @@ class SingletonImportTask(ImportTask):
         log.debug("upgrade: removing {} superseded item(s)", len(superseded))
         for item in superseded:
             item.remove()
-            _delete_library_file(lib, item.filepath, "superseded")
+            _delete_library_file(lib, item.filepath, "superseded", delete_files)
 
     def add(self, lib: library.Library) -> None:
         with lib.transaction():
