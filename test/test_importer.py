@@ -1399,6 +1399,23 @@ class TestImportDuplicateAlbum(PluginMixin, ImportHelper):
         item = self.lib.items().get()
         assert item.title == "new title"
 
+    def test_remove_duplicate_album_keeps_files_when_file_ops_disabled(self):
+        # Database-only use: with write/move/copy/hardlink (and link/
+        # reflink) all disabled, the old files are the user's source
+        # files, so "Remove old" must only remove the database entry.
+        item = self.lib.items().get()
+        assert item.filepath.exists()
+
+        for option in ("write", "copy", "move", "link", "hardlink", "reflink"):
+            self.config["import"][option] = False
+        self.config["import"]["duplicate_action"] = "remove"
+        self.importer.run()
+
+        assert item.filepath.exists()
+        assert len(self.lib.albums()) == 1
+        assert len(self.lib.items()) == 1
+        assert self.lib.items().get().title == "new title"
+
     def test_remove_duplicate_album_deletes_art(self):
         album = self.lib.albums().get()
         art_source = _common.RSRC / "abbey.jpg"
@@ -1611,6 +1628,19 @@ class TestImportDuplicateSingleton(ImportHelper):
         assert len(self.lib.items()) == 1
         item = self.lib.items().get()
         assert item.mb_trackid == "new trackid"
+
+    def test_remove_duplicate_keeps_file_when_file_ops_disabled(self):
+        item = self.lib.items().get()
+        assert item.filepath.exists()
+
+        for option in ("write", "copy", "move", "link", "hardlink", "reflink"):
+            self.config["import"][option] = False
+        self.config["import"]["duplicate_action"] = "remove"
+        self.importer.run()
+
+        assert item.filepath.exists()
+        assert len(self.lib.items()) == 1
+        assert self.lib.items().get().mb_trackid == "new trackid"
 
     def test_keep_duplicate(self):
         assert len(self.lib.items()) == 1
