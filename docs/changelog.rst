@@ -27,6 +27,11 @@ Bug fixes
   Detach stdin from the controlling terminal when running checker commands, so a
   checker can no longer leave the terminal in a modified state (e.g. with input
   echo disabled) after ``beet bad``. :bug:`6750`
+- Importer: The duplicate "Remove old" action no longer deletes the old
+  files when ``write``, ``move``, ``copy``, ``link``, ``hardlink`` and
+  ``reflink`` are all disabled. In such database-only setups the old files
+  are the user's source files rather than copies beets placed in the
+  library, so only the database entry is removed. :bug:`7030`
 
 ..
     For plugin developers
