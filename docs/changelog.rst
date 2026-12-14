@@ -42,6 +42,9 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :doc:`plugins/lastgenre`: With ``failsafe`` enabled, preserve existing track
+  genres when an untagged album has no usable lookup results. Apply a configured
+  fallback only to tracks without genres.
 
 ..
     For plugin developers
