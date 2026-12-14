@@ -784,19 +784,46 @@ class LastGenrePlugin(plugins.BeetsPlugin):
 
     @_process.register
     def _process_album(self, obj: Album, write: bool) -> None:
-        """Process an entire album."""
+        """Process an entire album.
+
+        When the album has no existing genre and lookup finds none, failsafe
+        preserves tagged tracks and applies any fallback only to untagged tracks.
+        """
         label = self._fetch_and_log_genre(obj)
         if "track" in self.sources:
             for item in obj.items():
                 self._process(item, write)
 
-        if not self.config["pretend"]:
-            obj.try_sync(
-                write=write,
-                move=False,
-                inherit="track" not in self.sources
-                and label != "original failsafe",
-            )
+        if self.config["pretend"]:
+            return
+
+        # For album- or artist-level sources, tracks inherit the
+        # album's genre unless a failsafe triggered.
+        tracks_should_inherit = (
+            "track" not in self.sources and label != "original failsafe"
+        )
+        # When failsafe is enabled, it's also required to check if any tracks
+        # already have genres before applying the fallback.
+        if (
+            tracks_should_inherit
+            and self.config["failsafe"]
+            and label in ("fallback", "fallback unconfigured")
+        ):
+            items = [
+                (item, self._get_existing_genres(item)) for item in obj.items()
+            ]
+            if any(genres for _, genres in items):
+                # Album-wide inheritance would overwrite tagged tracks,
+                # thus we apply the fallback only to tracks without genres.
+                tracks_should_inherit = False
+                if obj.genres:
+                    for item, genres in items:
+                        if not genres:
+                            item.genres = obj.genres
+                            # Save now: album sync reloads tracks before writing.
+                            item.store()
+
+        obj.try_sync(write=write, move=False, inherit=tracks_should_inherit)
 
     def commands(self) -> list[ui.Subcommand]:
         lastgenre_cmd = ui.Subcommand("lastgenre", help="fetch genres")
