@@ -161,13 +161,13 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
         assert album.genres == ["Original Genre"]
         assert album.items()[0].genres == ["Original Genre"]
 
-    def _add_album_with_distinct_genres(self):
+    def _add_album_with_distinct_genres(self, first_genres=None):
         first = self.create_item(
             album="Failsafe Album",
             albumartist="Failsafe Artist",
             artist="Failsafe Artist",
             title="First",
-            genres=["First Genre"],
+            genres=["First Genre"] if first_genres is None else first_genres,
         )
         second = self.create_item(
             album="Failsafe Album",
@@ -207,6 +207,66 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
             "First": ["First Genre"],
             "Second": ["Second Genre"],
         }
+
+    def test_empty_album_failsafe_preserves_track_genres_without_fallback(self):
+        album = self._add_album_with_distinct_genres(first_genres=[])
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "album"
+
+        with patch.object(self.plugin.client, "fetch", return_value=[]):
+            self.plugin._process(album, write=False)
+
+        album.load()
+        assert album.genres == []
+        assert {
+            item.title: item.get("genres", with_album=False)
+            for item in album.items()
+        } == {"First": [], "Second": ["Second Genre"]}
+
+    def test_empty_album_failsafe_applies_fallback_only_to_untagged_tracks(
+        self,
+    ):
+        album = self._add_album_with_distinct_genres(first_genres=[])
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "album"
+        self.config["lastgenre"]["fallback"] = "Fallback"
+
+        with patch.object(self.plugin.client, "fetch", return_value=[]):
+            self.plugin._process(album, write=False)
+
+        album.load()
+        assert album.genres == ["Fallback"]
+        assert {
+            item.title: item.get("genres", with_album=False)
+            for item in album.items()
+        } == {"First": ["Fallback"], "Second": ["Second Genre"]}
+
+    def test_empty_album_without_failsafe_applies_fallback_to_all_tracks(self):
+        album = self._add_album_with_distinct_genres(first_genres=[])
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "album"
+        self.config["lastgenre"]["failsafe"] = False
+        self.config["lastgenre"]["fallback"] = "Fallback"
+
+        with patch.object(self.plugin.client, "fetch", return_value=[]):
+            self.plugin._process(album, write=False)
+
+        assert [
+            item.get("genres", with_album=False) for item in album.items()
+        ] == [["Fallback"], ["Fallback"]]
+
+    def test_empty_album_with_successful_lookup_updates_all_tracks(self):
+        album = self._add_album_with_distinct_genres(first_genres=[])
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "album"
+        self.config["lastgenre"]["fallback"] = "Fallback"
+
+        with patch.object(self.plugin.client, "fetch", return_value=["jazz"]):
+            self.plugin._process(album, write=False)
+
+        assert [
+            item.get("genres", with_album=False) for item in album.items()
+        ] == [["Jazz"], ["Jazz"]]
 
     def test_album_lookup_still_updates_track_genres(self):
         album = self._add_album_with_distinct_genres()
