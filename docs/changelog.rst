@@ -33,6 +33,9 @@ Bug fixes
   Detach stdin from the controlling terminal when running checker commands, so a
   checker can no longer leave the terminal in a modified state (e.g. with input
   echo disabled) after ``beet bad``. :bug:`6750`
+- :doc:`plugins/lastgenre`: With ``failsafe`` enabled, preserve existing track
+  genres when an untagged album has no usable lookup results. Apply a configured
+  fallback only to tracks without genres.
 
 ..
     For plugin developers
