@@ -759,7 +759,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
 
     # Beets plugin hooks and CLI.
 
-    def _fetch_and_log_genre(self, obj: LibModel) -> None:
+    def _fetch_and_log_genre(self, obj: LibModel) -> str:
         """Fetch genre and log it."""
         self._log.info(str(obj))
         obj.genres, label = self._get_genre(obj)
@@ -768,6 +768,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         # Printing during an import clutters the importer's prompt.
         if self._log.isEnabledFor(logging.INFO):
             ui.show_model_changes(obj, fields=["genres"], print_obj=False)
+        return label
 
     @singledispatchmethod
     def _process(self, obj: LibModel, write: bool) -> None:
@@ -784,14 +785,17 @@ class LastGenrePlugin(plugins.BeetsPlugin):
     @_process.register
     def _process_album(self, obj: Album, write: bool) -> None:
         """Process an entire album."""
-        self._fetch_and_log_genre(obj)
+        label = self._fetch_and_log_genre(obj)
         if "track" in self.sources:
             for item in obj.items():
                 self._process(item, write)
 
         if not self.config["pretend"]:
             obj.try_sync(
-                write=write, move=False, inherit="track" not in self.sources
+                write=write,
+                move=False,
+                inherit="track" not in self.sources
+                and label != "original failsafe",
             )
 
     def commands(self) -> list[ui.Subcommand]:
