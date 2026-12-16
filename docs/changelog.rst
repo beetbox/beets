@@ -38,6 +38,8 @@ Other changes
 - Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
   disable moving: use ``-M`` as well when ``move`` is enabled in the
   configuration. :bug:`6190`
+- :doc:`plugins/permissions`: Document which paths the plugin changes and that a
+  failure to set permissions only logs a warning. :bug:`6477`
 - :doc:`plugins/scrub`: Clarify that automatic scrubbing occurs during import
   and that the command can be used to clean files already in the library.
 
