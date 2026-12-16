@@ -140,7 +140,9 @@ class ParentWorkPlugin(MusicBrainzAPIMixin, BeetsPlugin):
             try:
                 work_info, work_date = self.find_parentwork_info(item.mb_workid)
             except requests.exceptions.RequestException:
-                self._log.debug("error fetching work", item, exc_info=True)
+                self._log.debug(
+                    "error fetching work for {}", item, exc_info=True
+                )
                 return None
             parent_info = self.get_info(item, work_info)
             parent_info["parentwork_workid_current"] = item.mb_workid
