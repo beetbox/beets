@@ -20,6 +20,9 @@ New features
 Bug fixes
 ~~~~~~~~~
 
+- :ref:`import-cmd`: Prevent :ref:`remux_mp3_in_wav` from deleting files that
+  already have a ``.mp3`` extension after extracting the MP3 stream in place.
+  :bug:`6748`
 - :doc:`plugins/musicbrainz`: Fix the deprecated ``searchlimit`` option being
   ignored since 2.4.0. It now works again and shows a deprecation warning.
   :bug:`7231`

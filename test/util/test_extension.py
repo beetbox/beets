@@ -37,6 +37,21 @@ def test_remux_mpeglayer3_wav(tmp_path):
     assert not dest.exists()
 
 
+@pytest.mark.parametrize("filename", ["mpeglayer3.mp3", "mpeglayer3.MP3"])
+def test_remux_mpeglayer3_wav_existing_mp3_suffix(tmp_path, filename):
+    """A MPEGLAYER3 WAV file already named .mp3 must not be deleted."""
+    src = _common.RSRC / "mpeglayer3.wav"
+    dest = tmp_path / filename
+    shutil.copy(src, dest)
+
+    mp3_path = remux_mpeglayer3_wav(dest)
+
+    assert mp3_path is not None
+    assert mp3_path.suffix == ".mp3"
+    assert mp3_path.exists()
+    assert not mp3_path.read_bytes().startswith(b"RIFF")
+
+
 @pytest.mark.parametrize(
     "ffprobe_output", [_p("\n", id="lf"), _p("\r\n", id="crlf")], indirect=True
 )

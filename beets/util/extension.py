@@ -170,5 +170,6 @@ def remux_mpeglayer3_wav(path: AnyPath) -> AnyPath | None:
     mp3_path = syspath.with_suffix(".mp3")
     mp3_path.write_bytes(mp3_data)
 
-    util.remove(path)
+    if not syspath.samefile(mp3_path):
+        util.remove(path)
     return util.as_path_like(mp3_path, like=path)
