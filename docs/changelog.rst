@@ -9,9 +9,13 @@ below!
 Unreleased
 ----------
 
-..
-    New features
-    ~~~~~~~~~~~~
+New features
+~~~~~~~~~~~~
+
+- :doc:`plugins/autobpm`: Add ``min_bpm`` and ``max_bpm`` options (and
+  ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
+  BPM to a range, which helps against wrong detections such as syncopated
+  breakbeats.
 
 Bug fixes
 ~~~~~~~~~
@@ -20,6 +24,9 @@ Bug fixes
   row with a ``NULL`` value in one of the searched columns. The ``unidecode``
   SQLite function now passes ``NULL`` through instead of raising, which
   previously surfaced as a ``DBCustomFunctionError``.
+- :doc:`plugins/badfiles`: Detach stdin from the controlling terminal when
+  running checker commands, so a checker can no longer leave the terminal in a
+  modified state (e.g. with input echo disabled) after ``beet bad``. :bug:`6750`
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
@@ -28,9 +35,14 @@ Bug fixes
     For plugin developers
     ~~~~~~~~~~~~~~~~~~~~~
 
-..
-    Other changes
-    ~~~~~~~~~~~~~
+Other changes
+~~~~~~~~~~~~~
+
+- Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
+  disable moving: use ``-M`` as well when ``move`` is enabled in the
+  configuration. :bug:`6190`
+- :doc:`plugins/permissions`: Document which paths the plugin changes and that a
+  failure to set permissions only logs a warning. :bug:`6477` Apocalypse10110
 
 2.15.0 (December 06, 2026)
 --------------------------
