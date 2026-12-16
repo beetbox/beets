@@ -881,6 +881,21 @@ class Results(Sequence[AnyModel]):
 
     def __getitem__(self, index: int | slice) -> AnyModel | list[AnyModel]:
         """Return indexed or sliced objects using standard sequence rules."""
+        if (
+            isinstance(index, slice)
+            and not self.query
+            and not self.sort
+            and self.limit is None
+        ):
+            # SQL has already filtered and ordered the rows. Materialize
+            # only as far as the last object requested by this slice.
+            positions = range(self._row_count)[index]
+            if not positions:
+                return []
+            last = max(positions[0], positions[-1])
+            if last >= len(self._objects):
+                next(islice(self, last, None))
+            return [self._objects[i] for i in positions]
         if isinstance(index, slice) or index < 0:
             return list(self)[index]
 
