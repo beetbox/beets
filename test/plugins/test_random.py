@@ -26,6 +26,15 @@ def seed_random():
 class TestEqualChancePermutation:
     """Test the _equal_chance_permutation function."""
 
+    def test_exhausted_groups_keep_the_remaining_order(self, monkeypatch):
+        rng = random.Random(42)
+        monkeypatch.setattr("beetsplug.random.random", rng)
+        items = [
+            {"artist": artist, "id": i} for i, artist in enumerate("aaabbcdeee")
+        ]
+        result = _equal_chance_permutation(items, "artist")
+        assert [item["id"] for item in result] == [3, 4, 5, 9, 2, 8, 7, 0, 6, 1]
+
     @pytest.fixture(autouse=True)
     def setup(self, helper):
         """Set up the test environment with items."""

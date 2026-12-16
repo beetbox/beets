@@ -103,11 +103,15 @@ def _equal_chance_permutation(
             random.shuffle(vals)
             groups[str(k)] = vals
 
-    while groups:
-        group = random.choice(list(groups.keys()))
-        yield groups[group].pop()
-        if not groups[group]:
-            del groups[group]
+    # Keep the group order so a given seed selects the same tracks.
+    active = list(groups.values())
+    del groups
+    while active:
+        index = random.randrange(len(active))
+        group = active[index]
+        yield group.pop()
+        if not group:
+            active.pop(index)
 
 
 def _take_time(
