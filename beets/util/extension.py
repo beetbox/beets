@@ -112,7 +112,7 @@ def fix_extension(path_bytes: PathBytes, logger: Logger | None = None) -> bytes:
     out = output.stdout.decode("utf-8")
     err = output.stderr.decode("utf-8")
     if err != "" and logger:
-        logger.error("Error with ffprobe\n", err)
+        logger.error("Error with ffprobe:\n{}", err)
     # `splitlines` rather than splitting on "\n": ffprobe terminates its
     # lines with CRLF on Windows.
     for line in out.splitlines():
