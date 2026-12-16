@@ -38,6 +38,8 @@ Other changes
 - Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
   disable moving: use ``-M`` as well when ``move`` is enabled in the
   configuration. :bug:`6190`
+- Avoid creating every item object when taking a small slice near the start of
+  library results already filtered and sorted by the database.
 
 2.15.0 (December 06, 2026)
 --------------------------

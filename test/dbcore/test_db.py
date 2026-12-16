@@ -593,6 +593,23 @@ class ResultsIteratorTest(unittest.TestCase):
         assert [obj.foo for obj in objs[1:]] == ["bar"]
         assert [obj.foo for obj in objs[::-1]] == ["bar", "baz"]
 
+    def test_partial_slice_keeps_remaining_rows_lazy(self):
+        results = self.db._get_results(ModelFixture1)
+        first = results[:1]
+        assert len(results._objects) == 1
+        assert first[0] is results[0]
+        assert len(results) == 2
+        assert [obj.foo for obj in results[1:]] == ["bar"]
+        assert [obj.foo for obj in results] == ["baz", "bar"]
+
+    def test_slice_boundaries(self):
+        results = self.db._get_results(ModelFixture1)
+        assert results[4:] == []
+        assert [obj.foo for obj in results[:: 10**30]] == ["baz"]
+        assert [obj.foo for obj in results[-1::-1]] == ["bar", "baz"]
+        with pytest.raises(ValueError, match="slice step cannot be zero"):
+            results[::0]
+
     def test_length(self):
         objs = self.db._get_results(ModelFixture1)
         assert len(objs) == 2
