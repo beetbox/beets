@@ -16,7 +16,7 @@ Unreleased
 Bug fixes
 ~~~~~~~~~
 
-- :ref:`import-cmd`: Prevent ``remux_mp3_in_wav`` from deleting files that
+- :ref:`import-cmd`: Prevent :ref:`remux_mp3_in_wav` from deleting files that
   already have a ``.mp3`` extension after extracting the MP3 stream in place.
   :bug:`6748`
 - :doc:`plugins/bareasc`: Fix a crash when a bare-ASCII (``#``) query reaches a
