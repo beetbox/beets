@@ -27,10 +27,6 @@ Bug fixes
   Detach stdin from the controlling terminal when running checker commands, so a
   checker can no longer leave the terminal in a modified state (e.g. with input
   echo disabled) after ``beet bad``. :bug:`6750`
-- :doc:`plugins/plexupdate`, :doc:`plugins/parentwork`: Fix log messages that
-  dropped their details because of a missing or ``%s``-style placeholder. The
-  Plex update error, ffprobe's error output and the item whose work could not
-  be fetched are now included in the log.
 
 ..
     For plugin developers
