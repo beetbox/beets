@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
+from beets import logging
 from beets.test import _common
 from beets.util.extension import fix_extension, remux_mpeglayer3_wav
 
@@ -48,3 +49,19 @@ def test_fix_extension(tmp_path):
     assert fix_extension(os.fsencode(source)) == os.fsencode(
         tmp_path / "no_ext.mp3"
     )
+
+
+@pytest.mark.usefixtures("config")
+def test_fix_extension_logs_ffprobe_error(tmp_path, caplog):
+    """ffprobe's stderr is included in the logged error."""
+    (source := tmp_path / "no_ext").touch()
+    completed = subprocess.CompletedProcess([], 1, b"", b"Invalid data found")
+    log = logging.getLogger("beets.test_extension")
+
+    with (
+        patch("beets.util.extension.subprocess.run", return_value=completed),
+        caplog.at_level("ERROR", logger="beets.test_extension"),
+    ):
+        fix_extension(os.fsencode(source), log)
+
+    assert "Error with ffprobe:\nInvalid data found" in caplog.messages

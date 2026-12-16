@@ -14,6 +14,7 @@ from beetsplug.plexupdate import (
     PLEX_API,
     PlexAPI,
     PlexSession,
+    PlexUpdate,
     UnauthorizedPlexError,
 )
 
@@ -120,6 +121,23 @@ class TestUpdateLibrary:
 
         with pytest.raises(UserError, match="No music library named"):
             api.update_library()
+
+    @pytest.mark.usefixtures("config")
+    def test_update_logs_user_error(self, caplog):
+        """The reason for a failed update is included in the log."""
+        plugin = PlexUpdate()
+        with mock.patch.object(
+            PlexUpdate, "api", new_callable=mock.PropertyMock
+        ) as api:
+            api.return_value.update_library.side_effect = UserError(
+                "No music library named Music"
+            )
+            plugin.update(lib=mock.Mock())
+
+        assert (
+            "Plex library update failed: No music library named Music"
+            in caplog.messages
+        )
 
 
 class TestPlexSession:

@@ -1,9 +1,13 @@
 """Tests for the 'parentwork' plugin."""
 
+from unittest.mock import patch
+
 import pytest
+import requests
 
 from beets.library import Item
 from beets.test.helper import PluginTestCase
+from beetsplug.parentwork import ParentWorkPlugin
 
 
 @pytest.mark.integration_test
@@ -147,3 +151,22 @@ class ParentWorkTest(PluginTestCase):
 
         item.load()
         assert item["mb_parentworkid"] == "XXX"
+
+    def test_fetch_error_logs_item(self):
+        item = Item(path="/file", mb_workid="1", title="Some Song")
+        item.add(self.lib)
+
+        with (
+            patch.object(
+                ParentWorkPlugin,
+                "find_parentwork_info",
+                side_effect=requests.exceptions.ConnectionError,
+            ),
+            self.assertLogs("beets.parentwork", level="DEBUG") as logs,
+        ):
+            self.run_command("parentwork")
+
+        assert any(
+            "error fetching work for" in msg and "Some Song" in msg
+            for msg in logs.output
+        )
