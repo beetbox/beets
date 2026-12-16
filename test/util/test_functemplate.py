@@ -267,3 +267,12 @@ class EvalTest(unittest.TestCase):
 
     def test_function_call_with_empty_arg(self):
         assert self._eval("%len{}") == "0"
+
+    def test_balanced_braces_in_argument(self):
+        assert self._eval("%lower{A{B}C}") == "a{b}c"
+
+    def test_empty_braces_in_argument(self):
+        assert self._eval("%len{foo{}bar}") == "8"
+
+    def test_escaped_close_brace_balances_open_brace(self):
+        assert self._eval("%lower{A{B$}C}x") == "a{b}cx"
