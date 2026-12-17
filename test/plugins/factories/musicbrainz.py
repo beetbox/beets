@@ -289,6 +289,8 @@ class ReleaseFactory(_IdFactory):
     release_group = factory.SubFactory(ReleaseGroupFactory)
     status = "Official"
     status_id = "4e304316-386d-3409-af2e-78857eec5cfe"
-    tags = factory.List([factory.SubFactory(TagFactory)])
+    tags = factory.List(
+        [factory.SubFactory(TagFactory), factory.SubFactory(GenreFactory)]
+    )
     text_representation = factory.SubFactory(TextRepresentationFactory)
     title = "Album"

@@ -619,14 +619,29 @@ class TestParseRelease(MusicBrainzPluginTestMixin):
         assert mb.album_info(release).language is None
 
     @pytest.mark.parametrize(
-        "plugin_config, expected_genres",
+        "plugin_config, expected_genres, response_text, response_code",
         [
-            _p({"genres": False}, None, id="genres disabled"),
-            _p({"genres": True, "genres_tag": "genre"}, ["Genre"], id="use genres"),
-            _p({"genres": True, "genres_tag": "tag"}, ["Tag"], id="use tags"),
+            _p({"genres": False}, None, '', 404, id="genres disabled"),
+            _p({"genres": True, "genres_tag": "genre"}, ["Genre"],
+                '<a href="/genre/ceadd212-a669-4981-b05c-7e8889df55ae">'
+                "<bdi>Genre</bdi>"
+                "</a>", 200, id="use genres w/ alias tag"),
+            _p({"genres": True, "genres_tag": "genre"}, ["Genre"], '', 200,
+                id="use genres w/ valid non-genre tag"),
+            _p({"genres": True, "genres_tag": "genre"}, ["Genre"], '', 404,
+                id="use genres w/ invalid tag"),
+            _p({"genres": True, "genres_tag": "tag"}, ["Tag", "Genre"], '',
+                404, id="use tags"),
         ],
     )  # fmt: skip
-    def test_genres(self, mb, expected_genres):
+    def test_genres(
+        self, mb, expected_genres, response_text, response_code, requests_mock
+    ):
+        requests_mock.get(
+            "https://musicbrainz.org/tag/Tag",
+            text=response_text,
+            status_code=response_code,
+        )
         assert mb.album_info(release_factory()).genres == expected_genres
 
     @pytest.mark.parametrize(
