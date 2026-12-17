@@ -182,6 +182,19 @@ genres remain, set ``whitelist: no``).
     If ``force`` is disabled the ``keep_existing`` option is simply ignored
     (existing tags are kept, or cleaned up if ``cleanup_existing`` is enabled).
 
+Offline Mode
+~~~~~~~~~~~~
+
+Set ``offline: yes`` to clean up existing genres without contacting Last.fm,
+including during import. The plugin applies aliases, the whitelist, ignorelist,
+canonicalization, and the ``count`` and ``title_case`` settings as configured.
+Offline mode takes precedence over ``force`` and ``keep_existing``. If cleanup
+produces no usable genres, ``failsafe`` and ``fallback`` apply as usual,
+including when there are no existing genres.
+
+To use offline mode for one manual command instead, run ``beet lastgenre
+--offline [QUERY]`` (or use ``-o``).
+
 Original Genre Fallback
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -324,6 +337,7 @@ file. Default configuration:
         force: no
         keep_existing: no
         min_weight: 10
+        offline: no
         prefer_specific: no
         source: album
         whitelist: yes
@@ -341,7 +355,8 @@ The available options are:
   looking them up on Last.fm. This includes canonicalization, whitelisting and
   ignorelist filtering, if enabled. If no genre remains, ``failsafe`` preserves
   the original genres by default. With ``failsafe: no``, use ``fallback`` if
-  configured; otherwise clear the genres. Default: ``no`` (disabled).
+  configured; otherwise clear the genres. Inn offline mode this option is
+  implicit. Default: ``no`` (disabled).
 - **count**: Number of genres to fetch. Default: 1
 - **failsafe**: When no usable genre at all is found by lookup or cleanup, keep
   existing genres unfiltered. Last.fm API errors—for example, API-key permission
@@ -363,6 +378,8 @@ The available options are:
   option. (see `Handling pre-populated tags`_) Default: ``no``.
 - **min_weight**: Minimum popularity factor below which genres are discarded.
   Default: 10.
+- **offline**: Clean up existing genres without Last.fm lookups. See `Offline
+  Mode`_. Default: ``no``.
 - **prefer_specific**: Sort genres by the most to least specific, rather than
   most to least popular. Note that this option requires a ``canonical`` tree,
   and if not configured it will automatically enable and use the built-in tree.
