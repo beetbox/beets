@@ -716,6 +716,7 @@ class Item(LibModel):
         "mb_trackid",
         "mb_workid",
         "media",
+        "mood",
         "mtime",
         "path",
         "r128_track_gain",
