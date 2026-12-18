@@ -60,6 +60,12 @@ Other changes
   failure to set permissions only logs a warning. :bug:`6477`
 - :doc:`plugins/scrub`: Clarify that automatic scrubbing occurs during import
   and that the command can be used to clean files already in the library.
+- :doc:`plugins/lastgenre`: The default whitelist now contains every genre in
+  the canonical genre tree, so specific genres are no longer filtered out or
+  reduced to a parent. Add a few new genres (e.g. ``drill and bass``, ``doo
+  wop``, ``spoken word``) and aliases (e.g. ``balearic`` → ``balearic beat``,
+  ``italo disco``), and remove ``leftfield`` from the ``drum and bass``
+  subgenres.
 
 2.15.0 (December 06, 2026)
 --------------------------
