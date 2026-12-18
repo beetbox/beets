@@ -45,6 +45,9 @@ Bug fixes
 - :doc:`plugins/lastgenre`: With ``failsafe`` enabled, preserve existing track
   genres when an untagged album has no usable lookup results. Apply a configured
   fallback only to tracks without genres.
+- :doc:`plugins/lastgenre`: Fix genres that are in the whitelist but not in the
+  genre tree being dropped when sorting by tree depth (e.g. with ``force: no``
+  and ``cleanup_existing: yes``). Such genres are now kept, ordered last.
 
 ..
     For plugin developers
