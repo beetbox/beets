@@ -12,7 +12,12 @@ from beets.test.helper import (
     PluginMixin,
     PluginTestHelper,
 )
-from beetsplug.fetchart import CoverArtArchive, FetchArtPlugin, FileSystem
+from beetsplug.fetchart import (
+    CoverArtArchive,
+    FetchArtPlugin,
+    FileSystem,
+    LastFM,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -199,3 +204,75 @@ class TestFetchartCli(IOMixin, PluginTestHelper):
         )
         fa = FetchArtPlugin()
         assert len(fa.sources) == 3
+
+
+class TestFetchartLastFM(PluginTestHelper):
+    plugin = "fetchart"
+
+    def _make_source(self) -> LastFM:
+        self.config["fetchart"]["lastfm_key"] = "test-lastfm-key"
+        plugin = FetchArtPlugin()
+        return LastFM(plugin._log, self.config["fetchart"])
+
+    def test_lastfm_key_is_string(self):
+        source = self._make_source()
+        assert source.key == "test-lastfm-key"
+        assert isinstance(source.key, str)
+
+    def test_lastfm_yields_full_size_before_sized_fallbacks(self):
+        source = self._make_source()
+        plugin = FetchArtPlugin()
+        album = self.add_album(mb_albumid="mbid-123")
+        base = "https://lastfm.freetls.fastly.net/i/u"
+        payload = {
+            "album": {
+                "image": [
+                    {"size": "small", "#text": f"{base}/34s/hash.jpg"},
+                    {"size": "medium", "#text": f"{base}/64s/hash.jpg"},
+                    {"size": "large", "#text": f"{base}/174s/hash.jpg"},
+                    {"size": "extralarge", "#text": f"{base}/300x300/hash.jpg"},
+                    {"size": "mega", "#text": f"{base}/300x300/hash.jpg"},
+                ]
+            }
+        }
+        response = mock.Mock()
+        response.json.return_value = payload
+
+        with mock.patch.object(source, "request", return_value=response) as req:
+            candidates = list(source.get(album, plugin, None))
+
+        req.assert_called_once_with(
+            LastFM.API_URL,
+            params={
+                "method": "album.getinfo",
+                "api_key": "test-lastfm-key",
+                "mbid": "mbid-123",
+                "format": "json",
+            },
+        )
+        assert [(c.url, c.size) for c in candidates] == [
+            (f"{base}/_/hash.jpg", None),
+            (f"{base}/300x300/hash.jpg", (300, 300)),
+            (f"{base}/174s/hash.jpg", (174, 174)),
+            (f"{base}/64s/hash.jpg", (64, 64)),
+            (f"{base}/34s/hash.jpg", (34, 34)),
+        ]
+
+    def test_lastfm_skips_empty_image_urls(self):
+        source = self._make_source()
+        plugin = FetchArtPlugin()
+        album = self.add_album(mb_albumid="mbid-empty")
+        response = mock.Mock()
+        response.json.return_value = {
+            "album": {
+                "image": [
+                    {"size": "mega", "#text": ""},
+                    {"size": "extralarge", "#text": ""},
+                ]
+            }
+        }
+
+        with mock.patch.object(source, "request", return_value=response):
+            candidates = list(source.get(album, plugin, None))
+
+        assert candidates == []
