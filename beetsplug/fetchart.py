@@ -1111,7 +1111,7 @@ class LastFM(RemoteArtSource):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.key = (self._config["lastfm_key"].get(),)
+        self.key = self._config["lastfm_key"].get()
 
     @staticmethod
     def add_default_config(config: confuse.ConfigView) -> None:
@@ -1165,12 +1165,22 @@ class LastFM(RemoteArtSource):
                     for image in data["album"]["image"]
                 }
 
-                # Provide candidates in order of size.
+                # Provide candidates in order of size, trying the full-size
+                # original ('/_/') before the sized fallback URLs.
+                seen: set[str] = set()
                 for size in self.SIZES:
-                    if size in images:
-                        yield self._candidate(
-                            url=images[size], size=self.SIZES[size]
-                        )
+                    url = images.get(size)
+                    if not url:
+                        continue
+                    full_size_url = re.sub(
+                        r"/i/u/(?:\d+x\d+|\d+s)/", "/i/u/_/", url
+                    )
+                    if full_size_url != url and full_size_url not in seen:
+                        seen.add(full_size_url)
+                        yield self._candidate(url=full_size_url, size=None)
+                    if url not in seen:
+                        seen.add(url)
+                        yield self._candidate(url=url, size=self.SIZES[size])
         except ValueError:
             self._log.debug("lastfm: error loading response: {.text}", response)
             return
