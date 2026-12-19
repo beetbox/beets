@@ -208,6 +208,13 @@ Some players support separate lyrics files next to the tracks. Enable the
 write one for every matched track with available lyrics. This applies only to
 the ``lyrics`` command, not automatic fetching during import.
 
+To write lyrics that your library already has, without downloading anything,
+combine the option with ``--local``:
+
+.. code-block:: bash
+
+    beet lyrics --local --write-files
+
 beets writes a ``.lrc`` file when the lyrics are synced, that is when they carry
 ``[mm:ss.xx]`` timestamps, and a ``.txt`` file when they are not. That is the
 distinction players make between synced and plain lyrics. The file is named
@@ -224,21 +231,15 @@ The lyrics come from the database, including any ``original / translation``
 text. Lyrics which only live in the tags of a file reach the database with
 :ref:`update-cmd`, which reads them back from it.
 
-beets overwrites an existing ``.lrc`` or ``.txt`` file at the target path
-without asking, even if you edited it by hand. The replacement is atomic, so a
-failed write does not truncate the previous file. A file with the other
-extension is left alone.
-
-To write lyrics that your library already has, without downloading anything,
-combine the option with ``--local``:
-
-.. code-block:: bash
-
-    beet lyrics --local --write-files
-
 A file which already contains the same lyrics is left alone, so its modification
 time does not change. Files are written as UTF-8 with LF line endings, so any
 CRLF or lone carriage return in the stored lyrics becomes LF.
+
+beets overwrites an existing lyrics file at the target path without asking, even
+if you edited it by hand. The replacement is atomic, so a failed write does not
+truncate the previous file. A file of the other kind --- the ``.txt`` next to a
+new ``.lrc``, or the other way around --- is kept, and beets warns that players
+may read either of them.
 
 The plugin does not track sidecars or read them back into the library. Moving,
 renaming or deleting a track leaves its sidecar behind. Move or rename the
