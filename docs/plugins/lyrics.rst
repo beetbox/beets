@@ -180,18 +180,6 @@ lyrics without touching tracks that already have a synced version. Use
 ``--no-keep-synced`` to override a ``keep_synced: yes`` configuration for a
 single command run.
 
-To look for synced replacements for plain or missing lyrics, set ``synced: yes``
-in the plugin configuration and run:
-
-.. code-block:: bash
-
-    beet lyrics --force --keep-synced
-
-This skips tracks whose database lyrics already contain timestamps. It prefers
-synced results but can still accept plain lyrics when synced lyrics are not
-available. It does not inspect sidecars or SYLT-only tags to decide what to
-skip.
-
 Inversely, the ``-l, --local`` option restricts operations to lyrics that are
 locally available, which show lyrics faster without using the network at all.
 
@@ -215,11 +203,9 @@ combine the option with ``--local``:
 
     beet lyrics --local --write-files
 
-beets writes a ``.lrc`` file when the lyrics are synced, that is when they carry
-``[mm:ss.xx]`` timestamps, and a ``.txt`` file when they are not. That is the
-distinction players make between synced and plain lyrics. The file is named
-exactly like the audio file and placed in the same directory, because that is
-how players find it:
+beets writes synced lyrics (with ``[mm:ss.xx]`` timestamps) to a ``.lrc`` file
+and plain lyrics to a ``.txt`` file. The lyrics file has the same name as the
+audio file except for the extension:
 
 .. code-block:: text
 
@@ -228,18 +214,17 @@ how players find it:
     `-- 01 Please Please Me.lrc
 
 The lyrics come from the database, including any ``original / translation``
-text. Lyrics which only live in the tags of a file reach the database with
-:ref:`update-cmd`, which reads them back from it.
+text. If your lyrics are only in the audio tags, run :ref:`update-cmd` first
+to read them into the database.
 
-A file which already contains the same lyrics is left alone, so its modification
-time does not change. Files are written as UTF-8 with LF line endings, so any
-CRLF or lone carriage return in the stored lyrics becomes LF.
+beets writes UTF-8 files with LF line endings. If the file already contains
+the same lyrics, beets leaves its modification time unchanged.
 
-beets overwrites an existing lyrics file at the target path without asking, even
-if you edited it by hand. The replacement is atomic, so a failed write does not
-truncate the previous file. A file of the other kind --- the ``.txt`` next to a
-new ``.lrc``, or the other way around --- is kept, and beets warns that players
-may read either of them.
+beets overwrites an existing file at the target path without asking, even if
+you edited it by hand. It skips symbolic links and other non-regular files.
+The replacement is atomic, so a failed write does not truncate the previous
+file. If both ``.txt`` and ``.lrc`` files exist, beets keeps the other file and
+warns that players may read either one.
 
 The plugin does not track sidecars or read them back into the library. Moving,
 renaming or deleting a track leaves its sidecar behind. Move or rename the

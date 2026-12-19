@@ -1192,71 +1192,6 @@ class TestLyricsFiles(LyricsPluginMixin):
         path.touch()
         return helper.add_item(path=str(path), **values)
 
-    def test_disabled_by_default(
-        self, monkeypatch, helper, lyrics_plugin, tmp_path
-    ):
-        """A plain run leaves the music directory untouched."""
-        monkeypatch.setattr(
-            lyrics_plugin, "find_lyrics", lambda _: Lyrics(self.SYNCED)
-        )
-        item = helper.add_item(path=str(tmp_path / "song.mp3"), lyrics="")
-
-        lyrics_plugin.add_item_lyrics(item, write=False)
-
-        assert item.lyrics == self.SYNCED
-        assert list(tmp_path.iterdir()) == []
-
-    @pytest.mark.parametrize("plugin_config", [{"write_files": True}])
-    @pytest.mark.parametrize(
-        "lyrics_text, extension",
-        [
-            pytest.param(PLAIN, ".txt", id="plain"),
-            pytest.param(SYNCED, ".lrc", id="synced"),
-            pytest.param(
-                "[100:00.00] a very long track", ".lrc", id="synced-long-track"
-            ),
-        ],
-    )
-    def test_fetched_lyrics_are_written_to_a_file(
-        self,
-        monkeypatch,
-        helper,
-        lyrics_plugin,
-        lyrics_text,
-        extension,
-        tmp_path,
-    ):
-        monkeypatch.setattr(
-            lyrics_plugin, "find_lyrics", lambda _: Lyrics(lyrics_text)
-        )
-        item = self.add_track(helper, tmp_path / "song.mp3", lyrics="")
-
-        lyrics_plugin.add_item_lyrics(item, write=False)
-        lyrics_plugin.write_lyrics_file(item)
-
-        assert (tmp_path / f"song{extension}").read_text(
-            encoding="utf-8"
-        ) == lyrics_text + "\n"
-
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
-    def test_local_mode_writes_stored_lyrics(
-        self, helper, lyrics_plugin, requests_mock, tmp_path
-    ):
-        """Lyrics which are already stored need no network request."""
-        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.SYNCED)
-
-        lyrics_plugin.write_lyrics_file(item)
-
-        assert not requests_mock.request_history
-        assert (tmp_path / "song.lrc").read_text(
-            encoding="utf-8"
-        ) == self.SYNCED + "\n"
-
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     def test_filename_follows_the_audio_file(
         self, helper, lyrics_plugin, tmp_path
     ):
@@ -1268,9 +1203,6 @@ class TestLyricsFiles(LyricsPluginMixin):
 
         assert (tmp_path / "01. Ünïcode – Song.lrc").exists()
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     @pytest.mark.parametrize(
         "existing, written",
         [
@@ -1303,45 +1235,20 @@ class TestLyricsFiles(LyricsPluginMixin):
             assert other.read_text(encoding="utf-8") == "hand written lyrics\n"
             assert "players may read either" in caplog.text
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
-    def test_lyrics_without_text_write_no_file(
-        self, helper, lyrics_plugin, tmp_path
+    @pytest.mark.parametrize("text", ["", "   ", "[Instrumental]"])
+    def test_no_lyrics_write_no_file(
+        self, helper, lyrics_plugin, tmp_path, text
     ):
-        """Neither an empty nor an instrumental match creates a file."""
-        item = helper.add_item(
-            path=str(tmp_path / "song.mp3"), lyrics="", lyrics_instrumental=True
-        )
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=text)
 
         lyrics_plugin.write_lyrics_file(item)
 
-        assert list(tmp_path.iterdir()) == []
+        assert list(tmp_path.iterdir()) == [item.filepath]
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
-    def test_instrumental_lyrics_write_no_file(
-        self, helper, lyrics_plugin, tmp_path
-    ):
-        """An instrumental marker is no lyrics, so it gets no text file."""
-
-        item = self.add_track(
-            helper, tmp_path / "song.mp3", lyrics="[Instrumental]"
-        )
-
-        lyrics_plugin.write_lyrics_file(item)
-
-        assert not (tmp_path / "song.txt").exists()
-        assert not (tmp_path / "song.lrc").exists()
-
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     def test_lyrics_in_the_tags_alone_write_no_file(
         self, helper, lyrics_plugin
     ):
-        """Only the database holds lyrics, so tags alone write no file."""
+        """Ignore lyrics stored only in the audio tags."""
         item = helper.add_item_fixture(format="MP3", lyrics="")
         assert item.try_write(tags={"lyrics": self.PLAIN})
 
@@ -1349,15 +1256,13 @@ class TestLyricsFiles(LyricsPluginMixin):
 
         assert not item.filepath.with_suffix(".txt").exists()
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     def test_unchanged_file_keeps_its_modification_time(
-        self, helper, lyrics_plugin, tmp_path
+        self, helper, lyrics_plugin, tmp_path, caplog
     ):
         """Rewriting identical files would make players rescan the library."""
         item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
         file = tmp_path / "song.txt"
+        (tmp_path / "song.lrc").touch()
         file.write_text(self.PLAIN + "\n", encoding="utf-8", newline="\n")
         modified = 1_600_000_000
         os.utime(file, (modified, modified))
@@ -1365,10 +1270,8 @@ class TestLyricsFiles(LyricsPluginMixin):
         lyrics_plugin.write_lyrics_file(item)
 
         assert file.stat().st_mtime == modified
+        assert "players may read either" in caplog.text
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     def test_lyrics_with_crlf_are_written_as_lf_and_then_unchanged(
         self, helper, lyrics_plugin, tmp_path
     ):
@@ -1387,9 +1290,6 @@ class TestLyricsFiles(LyricsPluginMixin):
 
         assert file.stat().st_mtime == modified
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     def test_outdated_file_is_replaced(self, helper, lyrics_plugin, tmp_path):
         item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
         file = tmp_path / "song.txt"
@@ -1399,9 +1299,6 @@ class TestLyricsFiles(LyricsPluginMixin):
 
         assert file.read_text(encoding="utf-8") == self.PLAIN + "\n"
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     def test_carriage_returns_are_written_as_line_feeds(
         self, helper, lyrics_plugin, tmp_path
     ):
@@ -1418,9 +1315,6 @@ class TestLyricsFiles(LyricsPluginMixin):
         lyrics_plugin.write_lyrics_file(item)
         assert file.stat().st_mtime == 1.0, "the file was rewritten"
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     @NOT_POSIX_OR_ROOT
     def test_unwritable_target_is_not_fatal(
         self, helper, lyrics_plugin, tmp_path, caplog
@@ -1442,7 +1336,7 @@ class TestLyricsFiles(LyricsPluginMixin):
     def test_import_does_not_publish_sidecars(
         self, helper, lyrics_plugin, monkeypatch, tmp_path
     ):
-        item = helper.add_item(path=str(tmp_path / "song.mp3"), lyrics="")
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics="")
         monkeypatch.setattr(
             lyrics_plugin, "find_lyrics", lambda _: Lyrics(self.SYNCED)
         )
@@ -1451,11 +1345,8 @@ class TestLyricsFiles(LyricsPluginMixin):
         lyrics_plugin.imported(None, task)
 
         assert item.lyrics == self.SYNCED
-        assert list(tmp_path.iterdir()) == []
+        assert list(tmp_path.iterdir()) == [item.filepath]
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     def test_failed_replace_preserves_the_sidecar(
         self, helper, lyrics_plugin, monkeypatch, caplog
     ):
@@ -1474,9 +1365,6 @@ class TestLyricsFiles(LyricsPluginMixin):
         assert set(sidecar.parent.iterdir()) == before
         assert "Could not write lyrics file" in caplog.text
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
     @pytest.mark.parametrize("directory_exists", [False, True])
     def test_missing_audio_file_writes_nothing(
         self, helper, lyrics_plugin, caplog, tmp_path, directory_exists
@@ -1502,26 +1390,23 @@ class TestLyricsFiles(LyricsPluginMixin):
         else:
             assert not directory.exists()
 
-    @pytest.mark.parametrize(
-        "plugin_config", [{"local": True, "write_files": True}]
-    )
-    def test_missing_audio_file_does_not_stop_other_tracks(
-        self, helper, lyrics_plugin, tmp_path
+    def test_directory_is_not_a_lyrics_file(
+        self, helper, lyrics_plugin, tmp_path, caplog
     ):
-        """One track without a file must not stop the ones which have it."""
-        gone = helper.add_item(
-            path=str(tmp_path / "gone.mp3"), lyrics=self.PLAIN
-        )
-        present = self.add_track(
-            helper, tmp_path / "present.mp3", lyrics=self.PLAIN
-        )
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
+        directory = tmp_path / "song.txt"
+        directory.mkdir()
 
-        lyrics_plugin.write_lyrics_file(gone)
-        lyrics_plugin.write_lyrics_file(present)
+        lyrics_plugin.write_lyrics_file(item)
 
-        assert (tmp_path / "present.txt").read_text(encoding="utf-8") == (
-            self.PLAIN + "\n"
-        )
+        assert directory.is_dir()
+        assert "not a regular file" in caplog.text
+
+        item.lyrics = self.SYNCED
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert (tmp_path / "song.lrc").is_file()
+        assert "players may read either" not in caplog.text
 
 
 class TestLyricsFilesCommand(PluginTestHelper):
@@ -1529,12 +1414,31 @@ class TestLyricsFilesCommand(PluginTestHelper):
 
     plugin = "lyrics"
 
-    PLAIN = "plain lyrics"
+    @pytest.mark.parametrize(
+        "text, extension",
+        [
+            ("plain lyrics", ".txt"),
+            ("[00:01.00] synced", ".lrc"),
+            ("[100:00.00] a very long track", ".lrc"),
+        ],
+    )
+    def test_fetched_lyrics_are_written(self, monkeypatch, text, extension):
+        monkeypatch.setattr(
+            lyrics.LyricsPlugin, "find_lyrics", lambda *_: Lyrics(text)
+        )
+        item = self.add_item_fixture(format="MP3", lyrics="")
+
+        self.run_command("lyrics", "--write-files")
+
+        assert (
+            item.filepath.with_suffix(extension).read_text(encoding="utf-8")
+            == text + "\n"
+        )
 
     @pytest.mark.parametrize(
         "config_write_files, cmd_args, expects_file",
         [
-            pytest.param(False, (), False, id="disabled-by-default"),
+            pytest.param(None, (), False, id="disabled-by-default"),
             pytest.param(False, ("--write-files",), True, id="cli-enables"),
             pytest.param(True, (), True, id="config-enables"),
         ],
@@ -1542,13 +1446,29 @@ class TestLyricsFilesCommand(PluginTestHelper):
     def test_write_files_option(
         self, config_write_files, cmd_args, expects_file
     ):
-        item = self.add_item(lyrics=self.PLAIN)
-        item.filepath.parent.mkdir(parents=True, exist_ok=True)
-        item.filepath.touch()  # the lyrics file goes next to the track
+        item = self.add_item_fixture(format="MP3", lyrics="plain lyrics")
+        if config_write_files is not None:
+            self.config["lyrics"]["write_files"] = config_write_files
 
-        with self.configure_plugin(
-            {"local": True, "write_files": config_write_files}
-        ):
-            self.run_command("lyrics", *cmd_args)
+        self.run_command("lyrics", "--local", *cmd_args)
 
         assert item.filepath.with_suffix(".txt").exists() is expects_file
+
+    def test_local_skips_missing_tracks_without_fetching(
+        self, monkeypatch, tmp_path, caplog
+    ):
+        def fail_fetch(*args):
+            pytest.fail("--local must not fetch lyrics")
+
+        monkeypatch.setattr(lyrics.LyricsPlugin, "find_lyrics", fail_fetch)
+        self.add_item(path=str(tmp_path / "gone.mp3"), lyrics="missing")
+        self.add_item_fixture(format="MP3", lyrics="")
+        track = self.add_item_fixture(format="FLAC", lyrics="stored")
+
+        self.run_command("lyrics", "--local", "--write-files")
+
+        assert "audio file is missing" in caplog.text
+        assert (
+            track.filepath.with_suffix(".txt").read_text(encoding="utf-8")
+            == "stored\n"
+        )
