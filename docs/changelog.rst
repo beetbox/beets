@@ -16,6 +16,10 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- :doc:`plugins/lyrics`: Add the ``write_files`` option and the
+  ``--write-files`` flag, which write the lyrics of the matched tracks to
+  ``.lrc`` and ``.txt`` files next to them, for players that read lyrics from a
+  file. :bug:`6396`
 
 Bug fixes
 ~~~~~~~~~

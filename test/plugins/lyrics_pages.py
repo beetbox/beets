@@ -309,30 +309,27 @@ lyrics_pages = [
     LyricsPage.make(
         "https://api.lrcmux.dev/get?artist=The+Beatles&title=Lady+Madonna&duration=186&format=lrc&level=line&sources=ytmusic",
         """
-        [00:08.71] Lady Madonna, children at your feet
-        [00:13.08] Wonder how you manage to make ends meet
-        [00:17.43] Who finds the money when you pay the rent?
-        [00:21.92] Did you think that money was Heaven-sent?
-        [00:26.21] Friday night arrives without a suitcase
-        [00:30.54] Sunday morning creeping like a nun
-        [00:35.07] Monday's child has learned to tie his bootlace
-        [00:39.37] See how they run
-        [00:43.80] Lady Madonna, baby at your breast
-        [00:48.23] Wonders how you manage to feed the rest
-        [00:55.32]
-        [01:01.30] Pa-pa-pa-pa, pa-pa-pa-pa-pa
-        [01:05.68] Pa-pa-pa-pa, pa-pa-pa-pa-pa-pa-pa
-        [01:09.86] Pa-pa-pa-pa, pa-pa-pa-pa-pa
-        [01:14.40] See how they run
-        [01:18.81] Lady Madonna lying on the bed
-        [01:23.25] Listen to the music playing in your head
-        [01:30.21]
-        [01:36.40] Tuesday afternoon is never ending
-        [01:40.78] Wednesday morning papers didn't come
-        [01:45.06] Thursday night you stocking needed mending
-        [01:49.48] See how they run
-        [01:53.90] Lady Madonna, children at your feet
-        [01:58.42] Wonder how you manage to make ends meet
+        [00:09.17] Lady Madonna, children at your feet
+        [00:13.38] Wonder how you manage to make ends meet
+        [00:17.89] Who finds the money when you pay the rent
+        [00:22.27] Did you think that money was heaven sent?
+        [00:26.60] Friday night arrives without a suitcase
+        [00:31.03] Sunday morning creeping like a nun
+        [00:35.42] Monday's child has learned to tie his bootlace
+        [00:39.71] See how they run
+        [00:44.28] Lady Madonna, baby at your breast
+        [00:48.60] Wonders how you manage to feed the rest
+        [00:55.07]
+        [01:14.86] See how they run
+        [01:19.15] Lady Madonna lying on the bed
+        [01:23.65] Listen to the music playing in your head
+        [01:30.25]
+        [01:37.05] Tuesday afternoon is never ending
+        [01:41.08] Wednesday morning papers didn't come
+        [01:45.52] Thursday night you stockings needed mending
+        [01:49.82] See how they run
+        [01:54.23] Lady Madonna, children at your feet
+        [01:58.78] Wonder how you manage to make ends meet
         """,
     ),
     LyricsPage.make(
@@ -457,7 +454,7 @@ lyrics_pages = [
         artist="Amy Winehouse",
         track_title="Jazz N' Blues",
         url_title="Amy Winehouse - Jazz N' Blues lyrics complete",
-        marks=[xfail_on_ci("Seems like it's dead?")],
+        marks=[xfail_on_ci("Seems like it's dead?", strict=False)],
     ),
     LyricsPage.make(
         "https://www.musica.com/letras.asp?letra=59862",

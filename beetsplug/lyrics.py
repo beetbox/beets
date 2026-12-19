@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import itertools
 import math
+import os
 import re
+import stat
+import tempfile
 import textwrap
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
@@ -26,6 +29,7 @@ from beets.autotag import string_dist
 from beets.dbcore import types
 from beets.dbcore.query import FalseQuery
 from beets.library import Item, parse_query_string
+from beets.util import displayable_path, syspath
 from beets.util.config import sanitize_choices
 from beets.util.lyrics import INSTRUMENTAL_LYRICS, Lyrics
 
@@ -60,6 +64,7 @@ class LyricsCLIOpts(Protocol):
     limit: int | None
     print: bool
     rest_directory: str | None
+    write_files: bool
 
 
 class CaptchaError(requests.exceptions.HTTPError):
@@ -1193,6 +1198,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
                 "print": False,
                 "rest_directory": None,
                 "synced": False,
+                "write_files": False,
                 # Musixmatch and Tekstowo are disabled by default as they
                 # currently block requests with the beets user agent.
                 "sources": [
@@ -1255,14 +1261,23 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             default=self.config["local"].get(),
             help="do not fetch missing lyrics",
         )
+        cmd.parser.add_option(
+            "--write-files",
+            action="store_true",
+            default=self.config["write_files"].get(),
+            help="write lyrics to .lrc/.txt files next to the tracks",
+        )
 
         def func(lib: Library, opts: LyricsCLIOpts, args: list[str]) -> None:
             # The "write to files" option corresponds to the
             # import_write config value.
             self.config.set(vars(opts))
+            write_files = self.config["write_files"].get(bool)
             items = list(lib.items(args, limit=opts.limit))
             for item in items:
                 self.add_item_lyrics(item, ui.should_write())
+                if write_files:
+                    self.write_lyrics_file(item)
                 if item.lyrics and opts.print:
                     ui.print_(item.lyrics)
 
@@ -1359,6 +1374,71 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
         elif new_lyrics:
             # Instrumental matches update only the `lyrics_*` fields.
             item.store()
+
+    def write_lyrics_file(self, item: Item) -> None:
+        """Write stored lyrics next to the track, skipping unchanged files."""
+        if not os.path.isfile(syspath(item.path)):
+            self.warn(
+                "🔴 Not writing a lyrics file, audio file is missing: {}",
+                displayable_path(item.path),
+            )
+            return
+
+        lyrics = Lyrics.from_item(item)
+        text = lyrics.text.rstrip()
+        if not text:
+            self.debug("🔵 No lyrics to write: {}", item)
+            return
+
+        path = item.filepath.with_suffix(".lrc" if lyrics.synced else ".txt")
+        payload = f"{text}\n".replace("\r\n", "\n").replace("\r", "\n")
+        try:
+            changed = self._write_lyrics_if_changed(
+                Path(syspath(path)), payload
+            )
+        except OSError as exc:
+            self.warn(
+                "Could not write lyrics file {}: {}",
+                displayable_path(path),
+                exc,
+            )
+            return
+
+        if changed:
+            self.info("🟢 Wrote lyrics file {}", displayable_path(path))
+        else:
+            self.debug(
+                "🔵 Lyrics file is up to date: {}", displayable_path(path)
+            )
+
+        other = path.with_suffix(".lrc" if path.suffix == ".txt" else ".txt")
+        if os.path.isfile(syspath(other)):
+            self.warn(
+                "🔴 Found {} next to {}: players may read either",
+                displayable_path(other),
+                displayable_path(path),
+            )
+
+    @staticmethod
+    def _write_lyrics_if_changed(path: Path, payload: str) -> bool:
+        """Atomically replace a regular file only if its lyrics changed."""
+        mode = None
+        with suppress(FileNotFoundError):
+            mode = path.lstat().st_mode
+        if mode is not None:
+            if not stat.S_ISREG(mode):
+                raise OSError("not a regular file")
+            with suppress(UnicodeDecodeError):
+                if path.read_text(encoding="utf-8") == payload:
+                    return False
+
+        with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+            temporary = Path(directory) / "lyrics"
+            temporary.write_text(payload, encoding="utf-8", newline="\n")
+            if mode is not None:
+                temporary.chmod(stat.S_IMODE(mode))
+            os.replace(temporary, path)
+        return True
 
     def get_lyrics(self, artist: str, title: str, *args) -> Lyrics | None:
         """Get first found lyrics, trying each source in turn."""

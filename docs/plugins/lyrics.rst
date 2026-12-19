@@ -73,6 +73,7 @@ Default configuration:
         rest_directory: null
         sources: [lrclib, google, genius, lrcmux]
         synced: no
+        write_files: no
 
 The available options are:
 
@@ -148,6 +149,9 @@ The available options are:
   and plain text (without timestamps) in the ``USLT`` (unsynchronized lyrics)
   frame, so players that support only one of the two formats can still show the
   correct lyrics.
+- **write_files**: Write the lyrics of each track to a file next to it: synced
+  lyrics go into a ``.lrc`` file and plain lyrics into a ``.txt`` one. See
+  :ref:`lyrics-files`. Default: ``no``.
 
 .. _beets custom search engine: https://cse.google.com/cse?cx=009217259823014548361:lndtuqkycfu
 
@@ -178,6 +182,53 @@ single command run.
 
 Inversely, the ``-l, --local`` option restricts operations to lyrics that are
 locally available, which show lyrics faster without using the network at all.
+
+The ``--write-files`` option writes the lyrics of each matched track to a file
+next to it. See :ref:`lyrics-files`.
+
+.. _lyrics-files:
+
+Writing Lyrics to Files
+-----------------------
+
+Some players support separate lyrics files next to the tracks. Enable the
+``write_files`` option, or pass ``--write-files`` to the ``lyrics`` command, to
+write one for every matched track with available lyrics. This applies only to
+the ``lyrics`` command, not automatic fetching during import.
+
+To write lyrics that your library already has, without downloading anything,
+combine the option with ``--local``:
+
+.. code-block:: bash
+
+    beet lyrics --local --write-files
+
+beets writes synced lyrics (with ``[mm:ss.xx]`` timestamps) to a ``.lrc`` file
+and plain lyrics to a ``.txt`` file. The lyrics file has the same name as the
+audio file except for the extension:
+
+.. code-block:: text
+
+    The Beatles/1962-1966/
+    |-- 01 Please Please Me.flac
+    `-- 01 Please Please Me.lrc
+
+The lyrics come from the database, including any ``original / translation``
+text. If your lyrics are only in the audio tags, run :ref:`update-cmd` first to
+read them into the database.
+
+beets writes UTF-8 files with LF line endings. If the file already contains the
+same lyrics, beets leaves its modification time unchanged.
+
+beets overwrites an existing file at the target path without asking, even if you
+edited it by hand. It skips symbolic links and other non-regular files. The
+replacement is atomic, so a failed write does not truncate the previous file. If
+both ``.txt`` and ``.lrc`` files exist, beets keeps the other file and warns
+that players may read either one.
+
+The plugin does not track sidecars or read them back into the library. Moving,
+renaming or deleting a track leaves its sidecar behind. Move or rename the
+sidecar yourself if it holds the only copy of the lyrics.
 
 .. _rendering-lyrics:
 

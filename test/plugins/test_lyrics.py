@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 import textwrap
 from functools import partial
 from http import HTTPStatus
@@ -1062,6 +1064,11 @@ class TestLyricsSyltProperty:
                 id="over-one-minute",
             ),
             pytest.param(
+                "[100:00.00] past ninety-nine minutes",
+                [("past ninety-nine minutes", 6_000_000)],
+                id="over-hundred-minutes",
+            ),
+            pytest.param(
                 "plain lyrics without timestamps",
                 [],
                 id="plain-lyrics-have-no-sylt",
@@ -1159,3 +1166,309 @@ class TestSyncedLyricsWrite(LyricsPluginMixin):
         # USLT retains the full LRC text (with timestamps) so players that
         # parse LRC in USLT, and non-ID3 formats, continue to work.
         assert f.tags["USLT::XXX"].text == self.SYNCED_LRC
+
+
+NOT_POSIX_OR_ROOT = pytest.mark.skipif(
+    sys.platform == "win32" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="requires a POSIX filesystem and an unprivileged user",
+)
+
+
+class TestLyricsFiles(LyricsPluginMixin):
+    """Tests for writing lyrics to files next to the tracks."""
+
+    SYNCED = "[00:01.00] synced\n[00:02.00] lyrics"
+    PLAIN = "plain lyrics"
+
+    @pytest.fixture
+    def backend_name(self):
+        """Return the lyrics backend to configure."""
+        return "lrclib"
+
+    @staticmethod
+    def add_track(helper, path: Path, **values) -> Item:
+        """Add an item together with the audio file it points at."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        return helper.add_item(path=str(path), **values)
+
+    def test_filename_follows_the_audio_file(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """Players look for a file named like the track, so keep the stem."""
+        name = "01. Ünïcode – Song.flac"
+        item = self.add_track(helper, tmp_path / name, lyrics=self.SYNCED)
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert (tmp_path / "01. Ünïcode – Song.lrc").exists()
+
+    @pytest.mark.parametrize(
+        "existing, written",
+        [
+            pytest.param(".txt", ".lrc", id="plain-lyrics-became-synced"),
+            pytest.param(".lrc", ".txt", id="synced-lyrics-became-plain"),
+            pytest.param(".txt", ".txt", id="same-kind-is-replaced"),
+        ],
+    )
+    def test_other_lyrics_file_is_reported_not_replaced(
+        self, helper, lyrics_plugin, caplog, tmp_path, existing, written
+    ):
+        """A file beets did not write may be the one a player reads."""
+        item = self.add_track(
+            helper,
+            tmp_path / "song.mp3",
+            lyrics=self.SYNCED if written == ".lrc" else self.PLAIN,
+        )
+        other = tmp_path / f"song{existing}"
+        other.write_text("hand written lyrics\n", encoding="utf-8")
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        text = self.SYNCED if written == ".lrc" else self.PLAIN
+        assert (tmp_path / f"song{written}").read_text(
+            encoding="utf-8"
+        ) == text + "\n"
+        if existing == written:
+            assert "players may read either" not in caplog.text
+        else:
+            assert other.read_text(encoding="utf-8") == "hand written lyrics\n"
+            assert "players may read either" in caplog.text
+
+    @pytest.mark.parametrize("text", ["", "   ", "[Instrumental]"])
+    def test_no_lyrics_write_no_file(
+        self, helper, lyrics_plugin, tmp_path, text
+    ):
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=text)
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert list(tmp_path.iterdir()) == [item.filepath]
+
+    def test_lyrics_in_the_tags_alone_write_no_file(
+        self, helper, lyrics_plugin
+    ):
+        """Ignore lyrics stored only in the audio tags."""
+        item = helper.add_item_fixture(format="MP3", lyrics="")
+        assert item.try_write(tags={"lyrics": self.PLAIN})
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert not item.filepath.with_suffix(".txt").exists()
+
+    def test_unchanged_file_keeps_its_modification_time(
+        self, helper, lyrics_plugin, tmp_path, caplog
+    ):
+        """Rewriting identical files would make players rescan the library."""
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
+        file = tmp_path / "song.txt"
+        (tmp_path / "song.lrc").touch()
+        file.write_text(self.PLAIN + "\n", encoding="utf-8", newline="\n")
+        modified = 1_600_000_000
+        os.utime(file, (modified, modified))
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert file.stat().st_mtime == modified
+        assert "players may read either" in caplog.text
+
+    def test_lyrics_with_crlf_are_written_as_lf_and_then_unchanged(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """CRLF would rewrite identical bytes and make players rescan."""
+        text = "line one\r\nline two"
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=text)
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        file = tmp_path / "song.txt"
+        assert file.read_bytes() == b"line one\nline two\n"
+        modified = 1_600_000_000
+        os.utime(file, (modified, modified))
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert file.stat().st_mtime == modified
+
+    def test_outdated_file_is_replaced(self, helper, lyrics_plugin, tmp_path):
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
+        file = tmp_path / "song.txt"
+        file.write_text("outdated\n", encoding="utf-8")
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert file.read_text(encoding="utf-8") == self.PLAIN + "\n"
+
+    def test_carriage_returns_are_written_as_line_feeds(
+        self, helper, lyrics_plugin, tmp_path
+    ):
+        """A lone ``\r`` reads back as a line feed, so it is written as one."""
+        item = self.add_track(
+            helper, tmp_path / "song.mp3", lyrics="first\rsecond\r\nthird"
+        )
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        file = tmp_path / "song.txt"
+        assert file.read_bytes() == b"first\nsecond\nthird\n"
+        os.utime(file, (1, 1))
+        lyrics_plugin.write_lyrics_file(item)
+        assert file.stat().st_mtime == 1.0, "the file was rewritten"
+
+    @NOT_POSIX_OR_ROOT
+    def test_unwritable_target_is_not_fatal(
+        self, helper, lyrics_plugin, tmp_path, caplog
+    ):
+        readonly = tmp_path / "readonly"
+        readonly.mkdir()
+        item = self.add_track(helper, readonly / "song.mp3", lyrics=self.PLAIN)
+        os.chmod(readonly, 0o500)
+
+        try:
+            lyrics_plugin.write_lyrics_file(item)
+        finally:
+            os.chmod(readonly, 0o700)
+
+        assert not (readonly / "song.txt").exists()
+        assert "Could not write lyrics file" in caplog.text
+
+    @pytest.mark.parametrize("plugin_config", [{"write_files": True}])
+    def test_import_does_not_publish_sidecars(
+        self, helper, lyrics_plugin, monkeypatch, tmp_path
+    ):
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics="")
+        monkeypatch.setattr(
+            lyrics_plugin, "find_lyrics", lambda _: Lyrics(self.SYNCED)
+        )
+        task = SimpleNamespace(imported_items=lambda: [item])
+
+        lyrics_plugin.imported(None, task)
+
+        assert item.lyrics == self.SYNCED
+        assert list(tmp_path.iterdir()) == [item.filepath]
+
+    def test_failed_replace_preserves_the_sidecar(
+        self, helper, lyrics_plugin, monkeypatch, caplog
+    ):
+        item = helper.add_item_fixture(format="MP3", lyrics=self.PLAIN)
+        sidecar = item.filepath.with_suffix(".txt")
+        sidecar.write_text("previous lyrics", encoding="utf-8")
+        before = set(sidecar.parent.iterdir())
+
+        def fail_replace(*args):
+            raise OSError("replacement failed")
+
+        monkeypatch.setattr(os, "replace", fail_replace)
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert sidecar.read_text(encoding="utf-8") == "previous lyrics"
+        assert set(sidecar.parent.iterdir()) == before
+        assert "Could not write lyrics file" in caplog.text
+
+    @pytest.mark.parametrize("directory_exists", [False, True])
+    def test_missing_audio_file_writes_nothing(
+        self, helper, lyrics_plugin, caplog, tmp_path, directory_exists
+    ):
+        """A track whose file is gone must not recreate its directories."""
+        directory = tmp_path / "deleted album"
+        if directory_exists:
+            directory.mkdir()
+        item = helper.add_item(
+            path=str(directory / "song.mp3"), lyrics=self.PLAIN
+        )
+        sidecar = directory / "song.txt"
+        if directory_exists:
+            sidecar.write_text("untouched\n", encoding="utf-8")
+            os.utime(sidecar, (1_600_000_000, 1_600_000_000))
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert "audio file is missing" in caplog.text
+        if directory_exists:
+            assert sidecar.read_text(encoding="utf-8") == "untouched\n"
+            assert sidecar.stat().st_mtime == 1_600_000_000
+        else:
+            assert not directory.exists()
+
+    def test_directory_is_not_a_lyrics_file(
+        self, helper, lyrics_plugin, tmp_path, caplog
+    ):
+        item = self.add_track(helper, tmp_path / "song.mp3", lyrics=self.PLAIN)
+        directory = tmp_path / "song.txt"
+        directory.mkdir()
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert directory.is_dir()
+        assert "not a regular file" in caplog.text
+
+        item.lyrics = self.SYNCED
+        lyrics_plugin.write_lyrics_file(item)
+
+        assert (tmp_path / "song.lrc").is_file()
+        assert "players may read either" not in caplog.text
+
+
+class TestLyricsFilesCommand(PluginTestHelper):
+    """The ``--write-files`` option of the ``lyrics`` command."""
+
+    plugin = "lyrics"
+
+    @pytest.mark.parametrize(
+        "text, extension",
+        [
+            ("plain lyrics", ".txt"),
+            ("[00:01.00] synced", ".lrc"),
+            ("[100:00.00] a very long track", ".lrc"),
+        ],
+    )
+    def test_fetched_lyrics_are_written(self, monkeypatch, text, extension):
+        monkeypatch.setattr(
+            lyrics.LyricsPlugin, "find_lyrics", lambda *_: Lyrics(text)
+        )
+        item = self.add_item_fixture(format="MP3", lyrics="")
+
+        self.run_command("lyrics", "--write-files")
+
+        assert (
+            item.filepath.with_suffix(extension).read_text(encoding="utf-8")
+            == text + "\n"
+        )
+
+    @pytest.mark.parametrize(
+        "config_write_files, cmd_args, expects_file",
+        [
+            pytest.param(None, (), False, id="disabled-by-default"),
+            pytest.param(False, ("--write-files",), True, id="cli-enables"),
+            pytest.param(True, (), True, id="config-enables"),
+        ],
+    )
+    def test_write_files_option(
+        self, config_write_files, cmd_args, expects_file
+    ):
+        item = self.add_item_fixture(format="MP3", lyrics="plain lyrics")
+        if config_write_files is not None:
+            self.config["lyrics"]["write_files"] = config_write_files
+
+        self.run_command("lyrics", "--local", *cmd_args)
+
+        assert item.filepath.with_suffix(".txt").exists() is expects_file
+
+    def test_local_skips_missing_tracks_without_fetching(
+        self, monkeypatch, tmp_path, caplog
+    ):
+        def fail_fetch(*args):
+            pytest.fail("--local must not fetch lyrics")
+
+        monkeypatch.setattr(lyrics.LyricsPlugin, "find_lyrics", fail_fetch)
+        self.add_item(path=str(tmp_path / "gone.mp3"), lyrics="missing")
+        self.add_item_fixture(format="MP3", lyrics="")
+        track = self.add_item_fixture(format="FLAC", lyrics="stored")
+
+        self.run_command("lyrics", "--local", "--write-files")
+
+        assert "audio file is missing" in caplog.text
+        assert (
+            track.filepath.with_suffix(".txt").read_text(encoding="utf-8")
+            == "stored\n"
+        )
