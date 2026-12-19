@@ -214,17 +214,17 @@ audio file except for the extension:
     `-- 01 Please Please Me.lrc
 
 The lyrics come from the database, including any ``original / translation``
-text. If your lyrics are only in the audio tags, run :ref:`update-cmd` first
-to read them into the database.
+text. If your lyrics are only in the audio tags, run :ref:`update-cmd` first to
+read them into the database.
 
-beets writes UTF-8 files with LF line endings. If the file already contains
-the same lyrics, beets leaves its modification time unchanged.
+beets writes UTF-8 files with LF line endings. If the file already contains the
+same lyrics, beets leaves its modification time unchanged.
 
-beets overwrites an existing file at the target path without asking, even if
-you edited it by hand. It skips symbolic links and other non-regular files.
-The replacement is atomic, so a failed write does not truncate the previous
-file. If both ``.txt`` and ``.lrc`` files exist, beets keeps the other file and
-warns that players may read either one.
+beets overwrites an existing file at the target path without asking, even if you
+edited it by hand. It skips symbolic links and other non-regular files. The
+replacement is atomic, so a failed write does not truncate the previous file. If
+both ``.txt`` and ``.lrc`` files exist, beets keeps the other file and warns
+that players may read either one.
 
 The plugin does not track sidecars or read them back into the library. Moving,
 renaming or deleting a track leaves its sidecar behind. Move or rename the
