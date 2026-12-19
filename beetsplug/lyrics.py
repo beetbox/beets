@@ -6,6 +6,7 @@ import itertools
 import math
 import os
 import re
+import stat
 import tempfile
 import textwrap
 from contextlib import contextmanager, suppress
@@ -1375,11 +1376,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             item.store()
 
     def write_lyrics_file(self, item: Item) -> None:
-        """Write the lyrics of ``item`` to a file next to it: a ``.lrc`` file
-        when they are synced, a ``.txt`` file when they are not. A file which
-        already holds the same text keeps its modification time, and nothing
-        is written for an item whose audio file is missing.
-        """
+        """Write stored lyrics next to the track, skipping unchanged files."""
         if not os.path.isfile(syspath(item.path)):
             self.warn(
                 "🔴 Not writing a lyrics file, audio file is missing: {}",
@@ -1389,36 +1386,16 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
 
         lyrics = Lyrics.from_item(item)
         text = lyrics.text.rstrip()
-        if not text.strip():
+        if not text:
             self.debug("🔵 No lyrics to write: {}", item)
             return
 
         path = item.filepath.with_suffix(".lrc" if lyrics.synced else ".txt")
-        # Write LF: the check below reads text, which folds both CRLF and
-        # lone carriage returns, so keeping them would rewrite the file on
-        # every run.
         payload = f"{text}\n".replace("\r\n", "\n").replace("\r", "\n")
         try:
-            if Path(syspath(path)).read_text(encoding="utf-8") == payload:
-                self.debug(
-                    "🔵 Lyrics file is up to date: {}", displayable_path(path)
-                )
-                self.warn_about_other_sidecar(path)
-                return
-        except (OSError, UnicodeDecodeError):
-            pass  # Missing or not UTF-8: write it below.
-
-        try:
-            # The sidecar directory exists whenever the audio file does.
-            with tempfile.TemporaryDirectory(
-                dir=syspath(path.parent)
-            ) as directory:
-                temporary = Path(directory) / "lyrics"
-                with temporary.open("w", encoding="utf-8", newline="\n") as f:
-                    f.write(payload)
-                with suppress(FileNotFoundError):
-                    temporary.chmod(os.stat(syspath(path)).st_mode)
-                os.replace(temporary, syspath(path))
+            changed = self._write_lyrics_if_changed(
+                Path(syspath(path)), payload
+            )
         except OSError as exc:
             self.warn(
                 "Could not write lyrics file {}: {}",
@@ -1427,22 +1404,41 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             )
             return
 
-        self.info("🟢 Wrote lyrics file {}", displayable_path(path))
-        self.warn_about_other_sidecar(path)
+        if changed:
+            self.info("🟢 Wrote lyrics file {}", displayable_path(path))
+        else:
+            self.debug(
+                "🔵 Lyrics file is up to date: {}", displayable_path(path)
+            )
 
-    def warn_about_other_sidecar(self, path: Path) -> None:
-        """Warn when the lyrics file of the other kind is still there.
-
-        Players differ on which of a ``.txt`` and a ``.lrc`` file they read,
-        and the one beets did not write may be the one they pick.
-        """
         other = path.with_suffix(".lrc" if path.suffix == ".txt" else ".txt")
-        if other.exists():
+        if os.path.isfile(syspath(other)):
             self.warn(
                 "🔴 Found {} next to {}: players may read either",
                 displayable_path(other),
                 displayable_path(path),
             )
+
+    @staticmethod
+    def _write_lyrics_if_changed(path: Path, payload: str) -> bool:
+        """Atomically replace a regular file only if its lyrics changed."""
+        mode = None
+        with suppress(FileNotFoundError):
+            mode = path.lstat().st_mode
+        if mode is not None:
+            if not stat.S_ISREG(mode):
+                raise OSError("not a regular file")
+            with suppress(UnicodeDecodeError):
+                if path.read_text(encoding="utf-8") == payload:
+                    return False
+
+        with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+            temporary = Path(directory) / "lyrics"
+            temporary.write_text(payload, encoding="utf-8", newline="\n")
+            if mode is not None:
+                temporary.chmod(stat.S_IMODE(mode))
+            os.replace(temporary, path)
+        return True
 
     def get_lyrics(self, artist: str, title: str, *args) -> Lyrics | None:
         """Get first found lyrics, trying each source in turn."""
