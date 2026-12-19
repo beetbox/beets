@@ -33,6 +33,10 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- Fix a crash when an item's album is removed from the library while the item
+  still holds a cached copy of it, for example when ``duplicate_action: merge``
+  merges albums during a threaded import. The item now treats the removed album
+  as gone instead of raising ``NotFoundError``. :bug:`4944`
 
 ..
     For plugin developers
