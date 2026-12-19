@@ -1271,6 +1271,41 @@ class TestLyricsFiles(LyricsPluginMixin):
     @pytest.mark.parametrize(
         "plugin_config", [{"local": True, "write_files": True}]
     )
+    @pytest.mark.parametrize(
+        "existing, written",
+        [
+            pytest.param(".txt", ".lrc", id="plain-lyrics-became-synced"),
+            pytest.param(".lrc", ".txt", id="synced-lyrics-became-plain"),
+            pytest.param(".txt", ".txt", id="same-kind-is-replaced"),
+        ],
+    )
+    def test_other_lyrics_file_is_reported_not_replaced(
+        self, helper, lyrics_plugin, caplog, tmp_path, existing, written
+    ):
+        """A file beets did not write may be the one a player reads."""
+        item = self.add_track(
+            helper,
+            tmp_path / "song.mp3",
+            lyrics=self.SYNCED if written == ".lrc" else self.PLAIN,
+        )
+        other = tmp_path / f"song{existing}"
+        other.write_text("hand written lyrics\n", encoding="utf-8")
+
+        lyrics_plugin.write_lyrics_file(item)
+
+        text = self.SYNCED if written == ".lrc" else self.PLAIN
+        assert (tmp_path / f"song{written}").read_text(
+            encoding="utf-8"
+        ) == text + "\n"
+        if existing == written:
+            assert "players may read either" not in caplog.text
+        else:
+            assert other.read_text(encoding="utf-8") == "hand written lyrics\n"
+            assert "players may read either" in caplog.text
+
+    @pytest.mark.parametrize(
+        "plugin_config", [{"local": True, "write_files": True}]
+    )
     def test_lyrics_without_text_write_no_file(
         self, helper, lyrics_plugin, tmp_path
     ):

@@ -1403,6 +1403,7 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
                 self.debug(
                     "🔵 Lyrics file is up to date: {}", displayable_path(path)
                 )
+                self.warn_about_other_sidecar(path)
                 return
         except (OSError, UnicodeDecodeError):
             pass  # Missing or not UTF-8: write it below.
@@ -1427,6 +1428,21 @@ class LyricsPlugin(LyricsRequestHandler, plugins.BeetsPlugin):
             return
 
         self.info("🟢 Wrote lyrics file {}", displayable_path(path))
+        self.warn_about_other_sidecar(path)
+
+    def warn_about_other_sidecar(self, path: Path) -> None:
+        """Warn when the lyrics file of the other kind is still there.
+
+        Players differ on which of a ``.txt`` and a ``.lrc`` file they read,
+        and the one beets did not write may be the one they pick.
+        """
+        other = path.with_suffix(".lrc" if path.suffix == ".txt" else ".txt")
+        if other.exists():
+            self.warn(
+                "🔴 Found {} next to {}: players may read either",
+                displayable_path(other),
+                displayable_path(path),
+            )
 
     def get_lyrics(self, artist: str, title: str, *args) -> Lyrics | None:
         """Get first found lyrics, trying each source in turn."""
