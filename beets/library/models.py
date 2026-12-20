@@ -13,7 +13,7 @@ from mediafile import MediaFile, UnreadableFileError
 import beets
 from beets import dbcore, logging, plugins, util
 from beets.dbcore import sort, types
-from beets.dbcore.db import FormattedMapping
+from beets.dbcore.db import FormattedMapping, NotFoundError
 from beets.dbcore.pathutils import normalize_path_for_db
 from beets.util import (
     MoveOperation,
@@ -795,10 +795,15 @@ class Item(LibModel):
         DO NOT MODIFY!
         If you want a copy to modify, use :meth:`get_album`.
         """
+        if self.__album:
+            try:
+                self.__album.load()
+            except NotFoundError:
+                # The album was removed from the database (for example when
+                # merging duplicates), so the cached copy is stale.
+                self.__album = None
         if not self.__album and self._db:
             self.__album = self._db.get_album(self)
-        elif self.__album:
-            self.__album.load()
         return self.__album
 
     @_cached_album.setter

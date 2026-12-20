@@ -218,6 +218,27 @@ class TestGetSet(PytestItemHelper):
         assert item_in_db.get("flex", with_album=False) is None
         assert item_in_db.get("flexx") is None
 
+    def test_removed_album_is_not_used_from_cache(self, item_in_db):
+        album = self.lib.add_album([item_in_db])
+        assert item_in_db._cached_album is not None
+
+        # Removing the album, for example when merging duplicates, leaves
+        # the item holding a stale cached album.
+        album.remove(with_items=False)
+
+        assert item_in_db._cached_album is None
+        assert item_in_db.get("flex") is None
+        assert "album" in item_in_db.formatted(for_path=True)
+
+    def test_cached_album_is_refreshed_after_changes(self, item_in_db):
+        album = self.lib.add_album([item_in_db])
+        assert item_in_db._cached_album["album"] == item_in_db.album
+
+        album["flex"] = "foo"
+        album.store()
+
+        assert item_in_db["flex"] == "foo"
+
 
 class TestDestination(PytestItemHelper):
     """Confirm tests handle temporary directory path containing '.'"""
