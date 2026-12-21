@@ -120,6 +120,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
                 "min_weight": 10,
                 "count": 1,
                 "fallback": None,
+                "failsafe": True,
                 "canonical": False,
                 "cleanup_existing": False,
                 "source": "album",
@@ -475,6 +476,16 @@ class LastGenrePlugin(plugins.BeetsPlugin):
             return [fallback], "fallback"
         return [], "fallback unconfigured"
 
+    def _last_resort(self, existing_genres: list[str]) -> GenresWithLabel:
+        """Return existing genres or the fallback as a last resort.
+
+        The ``failsafe`` option ensures that existing genres are preserved if
+        available, before resorting to the fallback.
+        """
+        if self.config["failsafe"] and existing_genres:
+            return existing_genres, "original failsafe"
+        return self.fallback
+
     def _try_resolve_stage(
         self,
         stage_label: str,
@@ -682,6 +693,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
             - album
             - artist, albumartist or "most popular track genre" (for VA-albums)
             - original fallback
+            - original failsafe (if enabled)
             - configured fallback
             - empty list
 
@@ -700,7 +712,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
                 obj, existing_genres
             ):
                 return resolved
-            return self.fallback
+            return self._last_resort(existing_genres)
 
         keep_genres = (
             [g.lower() for g in existing_genres]
@@ -743,11 +755,11 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         ):
             return resolved
 
-        return self.fallback
+        return self._last_resort(existing_genres)
 
     # Beets plugin hooks and CLI.
 
-    def _fetch_and_log_genre(self, obj: LibModel) -> None:
+    def _fetch_and_log_genre(self, obj: LibModel) -> str:
         """Fetch genre and log it."""
         self._log.info(str(obj))
         obj.genres, label = self._get_genre(obj)
@@ -756,6 +768,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         # Printing during an import clutters the importer's prompt.
         if self._log.isEnabledFor(logging.INFO):
             ui.show_model_changes(obj, fields=["genres"], print_obj=False)
+        return label
 
     @singledispatchmethod
     def _process(self, obj: LibModel, write: bool) -> None:
@@ -772,14 +785,17 @@ class LastGenrePlugin(plugins.BeetsPlugin):
     @_process.register
     def _process_album(self, obj: Album, write: bool) -> None:
         """Process an entire album."""
-        self._fetch_and_log_genre(obj)
+        label = self._fetch_and_log_genre(obj)
         if "track" in self.sources:
             for item in obj.items():
                 self._process(item, write)
 
         if not self.config["pretend"]:
             obj.try_sync(
-                write=write, move=False, inherit="track" not in self.sources
+                write=write,
+                move=False,
+                inherit="track" not in self.sources
+                and label != "original failsafe",
             )
 
     def commands(self) -> list[ui.Subcommand]:

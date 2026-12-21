@@ -16,6 +16,12 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- :doc:`plugins/lastgenre`: Add a new setting ``failsafe`` and **enable it by
+  default**, preserving existing genres when Last.fm lookups produce no usable
+  tags (including missing API keys and API errors), or when cleanup of
+  pre-existing genres leaves no usable genres. Last.fm Pro subscription errors
+  are now logged at error level and suggest using ``cleanup_existing`` for
+  pre-existing genre tags. :bug:`7262`
 
 Bug fixes
 ~~~~~~~~~

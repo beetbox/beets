@@ -161,6 +161,110 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
         assert album.genres == ["Original Genre"]
         assert album.items()[0].genres == ["Original Genre"]
 
+    def _add_album_with_distinct_genres(self):
+        first = self.create_item(
+            album="Failsafe Album",
+            albumartist="Failsafe Artist",
+            artist="Failsafe Artist",
+            title="First",
+            genres=["First Genre"],
+        )
+        second = self.create_item(
+            album="Failsafe Album",
+            albumartist="Failsafe Artist",
+            artist="Failsafe Artist",
+            title="Second",
+            genres=["Second Genre"],
+        )
+        return self.lib.add_album([first, second])
+
+    def test_album_failsafe_preserves_distinct_track_genres(self):
+        album = self._add_album_with_distinct_genres()
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "album"
+
+        with patch.object(self.plugin.client, "fetch", return_value=[]):
+            self.plugin._process(album, write=False)
+
+        album.load()
+        assert album.genres == ["First Genre"]
+        assert {item.title: item.genres for item in album.items()} == {
+            "First": ["First Genre"],
+            "Second": ["Second Genre"],
+        }
+
+    def test_album_cleanup_failsafe_preserves_distinct_track_genres(self):
+        album = self._add_album_with_distinct_genres()
+        self.config["lastgenre"]["force"] = False
+        self.config["lastgenre"]["source"] = "album"
+        self.config["lastgenre"]["cleanup_existing"] = True
+
+        with patch.object(self.plugin.client, "fetch") as fetch:
+            self.plugin._process(album, write=False)
+
+        fetch.assert_not_called()
+        assert {item.title: item.genres for item in album.items()} == {
+            "First": ["First Genre"],
+            "Second": ["Second Genre"],
+        }
+
+    def test_album_lookup_still_updates_track_genres(self):
+        album = self._add_album_with_distinct_genres()
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "album"
+
+        with patch.object(self.plugin.client, "fetch", return_value=["jazz"]):
+            self.plugin._process(album, write=False)
+
+        assert [item.genres for item in album.items()] == [["Jazz"], ["Jazz"]]
+
+    def test_album_fallback_still_updates_track_genres_without_failsafe(self):
+        album = self._add_album_with_distinct_genres()
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "album"
+        self.config["lastgenre"]["failsafe"] = False
+        self.config["lastgenre"]["fallback"] = "Fallback"
+
+        with patch.object(self.plugin.client, "fetch", return_value=[]):
+            self.plugin._process(album, write=False)
+
+        assert [item.genres for item in album.items()] == [
+            ["Fallback"],
+            ["Fallback"],
+        ]
+
+    def test_track_lookup_still_falls_back_to_album(self):
+        album = self._add_album_with_distinct_genres()
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "track"
+
+        def fetch(kind, obj, *args):
+            return ["jazz"] if kind == "album" else []
+
+        with patch.object(
+            self.plugin.client, "fetch", side_effect=fetch
+        ) as mock:
+            self.plugin._process(album, write=False)
+
+        assert sum(call.args[0] == "track" for call in mock.call_args_list) == 2
+        assert [item.genres for item in album.items()] == [["Jazz"], ["Jazz"]]
+
+    def test_album_failsafe_does_not_skip_track_lookups(self):
+        album = self._add_album_with_distinct_genres()
+        self.config["lastgenre"]["force"] = True
+        self.config["lastgenre"]["source"] = "track"
+
+        def fetch(kind, obj, *args):
+            return ["jazz"] if kind == "track" and obj.title == "First" else []
+
+        with patch.object(self.plugin.client, "fetch", side_effect=fetch):
+            self.plugin._process(album, write=False)
+
+        assert {item.title: item.genres for item in album.items()} == {
+            "First": ["Jazz"],
+            "Second": ["Second Genre"],
+        }
+
     def _add_album_for_import(self) -> Album:
         item = self.create_item(
             album="Import Album",
@@ -337,6 +441,45 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
         plugin.client.min_weight = 50
         res = plugin.client.fetch_genres(MockPylastObj())
         assert res == ["pop"]
+
+    def test_pro_required_error_logged(self):
+        logger = Mock()
+        client = lastgenre.client.LastFmClient(logger, 0, {}, [])
+        pylast_error = lastgenre.client.pylast.WSError(
+            None,
+            12,
+            "Pro Required - The owner of this API key must have an active "
+            "Pro subscription to call this method",
+        )
+        obj = Mock()
+        obj.get_top_tags.side_effect = pylast_error
+
+        assert client.fetch_genres(obj) == []
+        assert client.fetch_genres(obj) == []
+
+        message = (
+            "Last.fm Pro required; genre lookup unavailable. "
+            "Consider using the lastgenre.cleanup_existing option "
+            "to process pre-existing genre tags."
+        )
+        assert logger.error.call_count == 2
+        logger.error.assert_called_with(message)
+        logger.warning.assert_not_called()
+        logger.debug.assert_not_called()
+
+    def test_other_lastfm_errors_remain_debug_only(self):
+        logger = Mock()
+        client = lastgenre.client.LastFmClient(logger, 0, {}, [])
+        pylast_error = lastgenre.client.pylast.WSError(
+            None, 12, "A different Last.fm error"
+        )
+        obj = Mock()
+        obj.get_top_tags.side_effect = pylast_error
+
+        assert client.fetch_genres(obj) == []
+
+        logger.debug.assert_called_once_with("last.fm error: {}", pylast_error)
+        logger.warning.assert_not_called()
 
     def test_sort_by_depth(self):
         self._setup_config(canonical=True)
@@ -620,6 +763,62 @@ def mock_lastfm(monkeypatch):
         ),
         _p(
             {
+                "force": False,
+                "cleanup_existing": True,
+                "whitelist": True,
+                "failsafe": False,
+                "fallback": "fallback genre",
+            },
+            ["not whitelisted"],
+            {},
+            (["fallback genre"], "fallback"),
+            id="failed-cleanup-uses-fallback-without-failsafe",
+        ),
+        _p(
+            {
+                "force": False,
+                "cleanup_existing": True,
+                "whitelist": True,
+                "failsafe": False,
+            },
+            ["not whitelisted"],
+            {},
+            ([], "fallback unconfigured"),
+            id="failed-cleanup-without-fallback-clears-genre",
+        ),
+        _p(
+            {
+                "force": False,
+                "cleanup_existing": True,
+                "whitelist": True,
+                "fallback": "fallback genre",
+            },
+            ["not whitelisted"],
+            {},
+            (["not whitelisted"], "original failsafe"),
+            id="failed-cleanup-default-failsafe-preserves-original",
+        ),
+        _p(
+            {
+                "force": False,
+                "cleanup_existing": True,
+                "whitelist": True,
+                "failsafe": True,
+            },
+            ["not whitelisted"],
+            {},
+            (["not whitelisted"], "original failsafe"),
+            id="failed-cleanup-failsafe-without-fallback",
+        ),
+        _p(
+            {"force": False, "cleanup_existing": True, "whitelist": True},
+            ["not whitelisted", "Jazz"],
+            {},
+            (["Jazz"], "keep + cleanup, whitelist"),
+            id="cleanup-failsafe-accepts-partial-result",
+        ),
+        _p(
+            {
                 "force": True,
                 "keep_existing": True,
                 "source": "track",  # means track,album,artist,...
@@ -669,6 +868,7 @@ def mock_lastfm(monkeypatch):
                 "keep_existing": False,
                 "source": "track",
                 "whitelist": True,
+                "failsafe": False,
                 "fallback": "fallback genre",
                 "canonical": False,
                 "prefer_specific": False,
@@ -677,6 +877,53 @@ def mock_lastfm(monkeypatch):
             {("track",): [], ("album",): [], ("artist",): []},
             (["fallback genre"], "fallback"),
             id="fallback-without-keep-existing",
+        ),
+        _p(
+            {
+                "force": True,
+                "keep_existing": False,
+                "source": "track",
+                "whitelist": True,
+                "fallback": "fallback genre",
+                "canonical": False,
+                "prefer_specific": False,
+            },
+            ["not whitelisted"],
+            {("track",): [], ("album",): [], ("artist",): []},
+            (["not whitelisted"], "original failsafe"),
+            id="default-failsafe-preserves-original-on-empty-lookup",
+        ),
+        _p(
+            {
+                "force": True,
+                "keep_existing": False,
+                "source": "track",
+                "whitelist": True,
+                "failsafe": True,
+                "fallback": "fallback genre",
+                "canonical": False,
+                "prefer_specific": False,
+            },
+            ["not whitelisted"],
+            {("track",): [], ("album",): [], ("artist",): []},
+            (["not whitelisted"], "original failsafe"),
+            id="failsafe-keeps-unusable-original-over-fallback",
+        ),
+        _p(
+            {
+                "force": True,
+                "keep_existing": False,
+                "source": "track",
+                "whitelist": True,
+                "failsafe": True,
+                "fallback": "fallback genre",
+                "canonical": False,
+                "prefer_specific": False,
+            },
+            [],
+            {("track",): [], ("album",): [], ("artist",): []},
+            (["fallback genre"], "fallback"),
+            id="failsafe-without-original-uses-fallback",
         ),
         _p(
             {
