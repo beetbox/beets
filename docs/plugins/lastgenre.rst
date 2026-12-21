@@ -355,7 +355,7 @@ The available options are:
   looking them up on Last.fm. This includes canonicalization, whitelisting and
   ignorelist filtering, if enabled. If no genre remains, ``failsafe`` preserves
   the original genres by default. With ``failsafe: no``, use ``fallback`` if
-  configured; otherwise clear the genres. Inn offline mode this option is
+  configured; otherwise clear the genres. In offline mode this option is
   implicit. Default: ``no`` (disabled).
 - **count**: Number of genres to fetch. Default: 1
 - **failsafe**: When no usable genre at all is found by lookup or cleanup, keep
