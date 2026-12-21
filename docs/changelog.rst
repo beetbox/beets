@@ -36,6 +36,10 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- Fix :py:meth:`beets.library.Album.items` returning tracks in the default item
+  sort order (``artist`` first), which put tracks of albums with several track
+  artists out of order. Tracks are now sorted by disc and then track number.
+  :bug:`1497`
 
 ..
     For plugin developers
