@@ -36,6 +36,9 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :doc:`plugins/smartplaylist`: Fix ``auto`` mode never updating playlists. A
+  change to the library now updates the playlists that it matches again, as it
+  did before 2.6.0. :bug:`7280`
 
 ..
     For plugin developers
