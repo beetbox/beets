@@ -36,6 +36,9 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :doc:`plugins/duplicates`: Raise a ``UserError`` instead of an unhandled
+  ``AttributeError`` when a configured ``tiebreak`` field does not exist.
+  :bug:`6227`
 
 ..
     For plugin developers
