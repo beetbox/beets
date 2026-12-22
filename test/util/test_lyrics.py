@@ -81,3 +81,13 @@ class TestLyrics:
             ("Three decimals", 2123),
             ("Five milliseconds", 60005),
         ]
+
+    def test_three_digit_minutes_stay_synced(self):
+        """Timestamps past 99 minutes keep the lyrics synced."""
+        lyrics = Lyrics("[100:00.00] very long track\n[100:01.50] second line")
+
+        assert lyrics.synced
+        assert lyrics.sylt == [
+            ("very long track", 6_000_000),
+            ("second line", 6_001_500),
+        ]
