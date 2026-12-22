@@ -550,9 +550,8 @@ BeetNik_
 beets-noimport_
     Adds and removes directories from the incremental import skip list.
 
-beets-originquery_
-    Augments MusicBrainz queries with locally-sourced data to improve autotagger
-    results.
+beets-originquery-ng_
+    Uses metadata from local origin files to improve autotagger matches.
 
 beets-plexsync_
     Allows you to sync your Plex library with your beets library, create smart
@@ -671,7 +670,7 @@ beets-youtube_
 
 .. _beets-noimport: https://gitlab.com/tiago.dias/beets-noimport
 
-.. _beets-originquery: https://github.com/x1ppy/beets-originquery
+.. _beets-originquery-ng: https://github.com/libussa/beets-originquery-ng
 
 .. _beets-plexsync: https://github.com/arsaboo/beets-plexsync
 
