@@ -255,6 +255,7 @@ Ordinary metadata:
 - remixers: The track remixers as a multi-valued field.
 - grouping
 - subtitle
+- mood: The track's mood.
 - year, month, day: The release date of the specific release.
 - original_year, original_month, original_day: The release date of the original
   version of the album.

@@ -28,7 +28,7 @@ dependencies = [
     "confuse>=2.3.0",
     "jellyfish",
     "lap>=0.5.12",
-    "mediafile>=0.17.0",
+    "mediafile>=0.18.0",
     "numpy>=2.0.2 ; python_version < '3.13'",
     "numpy>=2.3.5 ; python_version >= '3.13'",
     "packaging>=24.0",
