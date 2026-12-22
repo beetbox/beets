@@ -52,14 +52,6 @@ class LastGenreCLIOpts(Protocol):
     album: bool
 
 
-def yaml_loader() -> type[Any]:
-    """Return libyaml's C loader when PyYAML was built with it.
-
-    The C loader parses the large genre tree about 10x faster.
-    """
-    return getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-
-
 # Canonicalization tree processing.
 
 
@@ -150,7 +142,9 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         if self.config["auto"]:
             self.import_stages = [self.imported]
 
-        self.yaml_loader = yaml_loader()
+        # libyaml's C loader, when available, parses large genre trees ~10x
+        # faster than the pure Python one.
+        self.yaml_loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
         self._log.debug("Using YAML loader {}", self.yaml_loader.__name__)
         self.whitelist: Whitelist = self._load_whitelist()
         self.c14n_branches: CanonTree
