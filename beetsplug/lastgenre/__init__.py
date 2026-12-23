@@ -802,28 +802,36 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         tracks_should_inherit = (
             "track" not in self.sources and label != "original failsafe"
         )
-        # When failsafe is enabled, it's also required to check if any tracks
-        # already have genres before applying the fallback.
+        # Lookup found nothing. Albums are always dirty, so even an unchanged
+        # empty genre would be inherited and wipe tagged tracks.
         if (
             tracks_should_inherit
             and self.config["failsafe"]
             and label in ("fallback", "fallback unconfigured")
+            and self._fill_untagged_tracks(obj)
         ):
-            items = [
-                (item, self._get_existing_genres(item)) for item in obj.items()
-            ]
-            if any(genres for _, genres in items):
-                # Album-wide inheritance would overwrite tagged tracks,
-                # thus we apply the fallback only to tracks without genres.
-                tracks_should_inherit = False
-                if obj.genres:
-                    for item, genres in items:
-                        if not genres:
-                            item.genres = obj.genres
-                            # Save now: album sync reloads tracks before writing.
-                            item.store()
+            tracks_should_inherit = False
 
         obj.try_sync(write=write, move=False, inherit=tracks_should_inherit)
+
+    def _fill_untagged_tracks(self, album: Album) -> bool:
+        """Copy album genres to untagged tracks if any track is tagged.
+
+        Return whether any track already had genres, in which case album-wide
+        inheritance must be skipped to preserve them.
+        """
+        items = [
+            (item, self._get_existing_genres(item)) for item in album.items()
+        ]
+        if not any(genres for _, genres in items):
+            return False
+
+        for item, genres in items:
+            if not genres and album.genres:
+                item.genres = album.genres
+                # Save now: album sync reloads tracks before writing.
+                item.store()
+        return True
 
     def commands(self) -> list[ui.Subcommand]:
         lastgenre_cmd = ui.Subcommand("lastgenre", help="fetch genres")
