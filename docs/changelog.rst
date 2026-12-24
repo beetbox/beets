@@ -45,6 +45,9 @@ Bug fixes
 - :doc:`plugins/lastgenre`: With ``failsafe`` enabled, preserve existing track
   genres when an untagged album has no usable lookup results. Apply a configured
   fallback only to tracks without genres.
+- :doc:`plugins/lastgenre`: With ``force`` disabled, no longer overwrite the
+  genres of tagged tracks with the album genre. Only untagged tracks are filled.
+  :bug:`7284`
 
 ..
     For plugin developers
