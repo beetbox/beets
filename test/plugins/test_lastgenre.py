@@ -137,7 +137,9 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
     @patch("beets.ui.should_write", Mock(return_value=True))
     @patch(
         "beetsplug.lastgenre.LastGenrePlugin._get_genre",
-        Mock(return_value=("Mock Genre", "mock stage")),
+        Mock(
+            return_value=lastgenre.GenresWithLabel(["Mock Genre"], "mock stage")
+        ),
     )
     def test_pretend_option_skips_library_updates(self):
         item = self.create_item(
@@ -340,7 +342,9 @@ class LastGenrePluginTest(IOMixin, PluginTestCase):
         self.io.getoutput()
 
         with patch.object(
-            self.plugin, "_get_genre", return_value=(["Rock"], "test")
+            self.plugin,
+            "_get_genre",
+            return_value=lastgenre.GenresWithLabel(["Rock"], "test"),
         ):
             for stage in self.plugin.get_import_stages():
                 stage(Mock(), task)
@@ -1246,7 +1250,8 @@ def test_get_genre(
     item.albumartists = ["Artist A", "Artist B"]
 
     # Run
-    assert plugin._get_genre(item) == expected_result
+    result = plugin._get_genre(item)
+    assert (result.genres, result.label) == expected_result
 
 
 @pytest.mark.parametrize(
@@ -1294,7 +1299,8 @@ def test_get_genre_album(mock_lastfm, config, mock_genres, expected_result):
     album.album = "the album"
     album.genres = []
 
-    assert plugin._get_genre(album) == expected_result
+    result = plugin._get_genre(album)
+    assert (result.genres, result.label) == expected_result
 
 
 class TestIgnorelist(PluginTestHelper):
@@ -1477,10 +1483,10 @@ class TestIgnorelist(PluginTestHelper):
         obj.album = "Album Title"
         obj.albumartists = ["Artist A", "Artist B"]
 
-        genres, label = plugin._get_genre(obj)
+        result = plugin._get_genre(obj)
 
-        assert "multi-valued albumartist" in label
-        assert "Metal" in genres
+        assert "multi-valued albumartist" in result.label
+        assert "Metal" in result.genres
 
 
 class TestAliases(PluginTestHelper):
@@ -1610,9 +1616,8 @@ class TestAliases(PluginTestHelper):
             with patch(
                 "beetsplug.lastgenre.client.LastFmClient.fetch", return_value=[]
             ):
-                assert plugin._get_genre(item) == (
-                    ["hip hop", "Jazz"],
-                    "original fallback",
+                assert plugin._get_genre(item) == lastgenre.GenresWithLabel(
+                    ["hip hop", "Jazz"], "original fallback"
                 )
 
     def test_normalize_before_ignorelist(self):
