@@ -133,13 +133,14 @@ to true, lastgenre would use ``americana`` instead.
 Handling pre-populated tags
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The ``force``, ``keep_existing`` and ``whitelist`` options control how
-pre-existing genres are handled.
+The ``force``, ``keep_existing``, ``cleanup_existing`` and ``whitelist`` options
+control how pre-existing genres are handled.
 
-As you would assume, setting ``force: no`` **won't touch pre-existing genre
-tags** and will only **fetch new genres for empty tags**. When ``force`` is
-``yes`` the setting of the ``whitelist`` option (as documented in Usage_)
-applies to any existing or newly fetched genres.
+By default, setting ``force: no`` **won't touch pre-existing genre tags** and
+will only **fetch new genres for empty tags**. Enable ``cleanup_existing`` to
+clean up existing tags without fetching genres. When ``force`` is ``yes`` the
+setting of the ``whitelist`` option (as documented in Usage_) applies to any
+existing or newly fetched genres.
 
 The following configurations are possible:
 
@@ -154,7 +155,10 @@ Add new last.fm genres when **empty**. Any present tags stay **untouched**.
 
 **Setup 2**
 
-**Overwrite all**. Only fresh last.fm genres remain.
+**Overwrite all**. When Last.fm yields usable genres, only fresh genres remain.
+If no usable genre is resolved, the default ``failsafe: yes`` preserves
+pre-existing genres instead. Set ``failsafe: no`` to use ``fallback`` (or an
+empty result if no fallback is configured).
 
 .. code-block:: yaml
 
@@ -176,7 +180,7 @@ genres remain, set ``whitelist: no``).
 .. attention::
 
     If ``force`` is disabled the ``keep_existing`` option is simply ignored
-    (since ``force: no`` means ``not touching`` existing tags anyway).
+    (existing tags are kept, or cleaned up if ``cleanup_existing`` is enabled).
 
 Original Genre Fallback
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -199,8 +203,9 @@ your ``whitelist``, ``canonical`` and ``aliases`` settings:
   also enabled, the plugin tries to canonicalize the existing tags, looking for
   a whitelisted parent genre. This is the only path in this stage where
   ``count`` is honored.
-- If none of the above produces a genre, the configured ``fallback`` is used
-  instead.
+- If none of the above produces a genre and ``failsafe`` is enabled, the
+  original genres are kept unfiltered when available. Otherwise, ``fallback`` is
+  used if configured; without it, the result remains empty.
 
 Genre Ignorelist
 ----------------
@@ -314,6 +319,7 @@ file. Default configuration:
         canonical: no
         cleanup_existing: no
         count: 1
+        failsafe: yes
         fallback: null
         force: no
         keep_existing: no
@@ -331,15 +337,21 @@ The available options are:
 - **canonical**: Use a canonicalization tree. Setting this to ``yes`` will use a
   built-in tree. You can also set it to a path, like the ``whitelist`` config
   value, to use your own tree. Default: ``no`` (disabled).
-- **cleanup_existing**: This option only takes effect with ``force: no``,
-  Setting this to ``yes`` will result in cleanup of existing genres. That
-  includes canonicalization and whitelisting, if enabled. If no matching genre
-  can be determined, the ``fallback`` is used instead. Default: ``no``
-  (disabled).
+- **cleanup_existing**: With ``force: no``, clean up existing genres without
+  looking them up on Last.fm. This includes canonicalization, whitelisting and
+  ignorelist filtering, if enabled. If no genre remains, ``failsafe`` preserves
+  the original genres by default. With ``failsafe: no``, use ``fallback`` if
+  configured; otherwise clear the genres. Default: ``no`` (disabled).
 - **count**: Number of genres to fetch. Default: 1
-- **fallback**: A string to use as a fallback genre when no genre is found
-  ``or`` the original genre is not desired to be kept (``keep_existing: no``).
-  You can use the empty string ``''`` to reset the genre. Default: None.
+- **failsafe**: When no usable genre at all is found by lookup or cleanup, keep
+  existing genres unfiltered. Last.fm API errors—for example, API-key permission
+  errors or lookups requiring a subscription the account does not have—count as
+  empty lookup results. If failsafe is disabled or there are no existing genres,
+  use ``fallback`` if configured; otherwise, the result remains empty. Default:
+  ``yes``.
+- **fallback**: A string to use when no usable genre is found and ``failsafe``
+  does not preserve an existing genre. You can use the empty string ``''`` to
+  reset the genre. Default: None.
 - **force**: By default, lastgenre will fetch new genres for empty tags only,
   enable this option to always try to fetch new last.fm genres. Enable the
   ``keep_existing`` option to combine existing and new genres. (see `Handling
