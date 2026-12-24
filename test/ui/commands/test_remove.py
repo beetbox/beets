@@ -1,3 +1,6 @@
+import os
+from pathlib import Path
+
 from beets import library
 from beets.test.helper import BeetsTestCase, IOMixin
 from beets.util import MoveOperation
@@ -86,3 +89,71 @@ class RemoveTest(IOMixin, BeetsTestCase):
         num_existing += 1 if path1.exists() else 0
         num_existing += 1 if path2.exists() else 0
         assert num_existing == 1
+
+    def test_remove_album_with_wildcard_clutter_keeps_sibling_album(self):
+        self.config["clutter"] = ["*"]
+
+        artist_dir = Path(os.fsdecode(self.lib.directory)) / "Muse"
+        removed_file = artist_dir / "Absolution" / "01 One.mp3"
+        kept_file = artist_dir / "Showbiz" / "01 One.mp3"
+        removed_file.parent.mkdir(parents=True)
+        kept_file.parent.mkdir(parents=True)
+        removed_file.write_bytes(b"removed")
+        kept_file.write_bytes(b"kept")
+
+        removed_album = self.lib.add_album(
+            [
+                library.Item(
+                    title="One",
+                    album="Absolution",
+                    albumartist="Muse",
+                    path=bytes(removed_file),
+                )
+            ]
+        )
+        self.lib.add_album(
+            [
+                library.Item(
+                    title="One",
+                    album="Showbiz",
+                    albumartist="Muse",
+                    path=bytes(kept_file),
+                )
+            ]
+        )
+
+        self.run_command(
+            "remove", "-a", "-d", "-f", f"album:{removed_album.album}"
+        )
+
+        assert not removed_file.exists()
+        assert not removed_file.parent.exists()
+        assert kept_file.exists()
+        assert artist_dir.exists()
+
+    def test_remove_item_with_wildcard_clutter_keeps_remaining_track(self):
+        self.config["clutter"] = ["*"]
+
+        album_dir = Path(os.fsdecode(self.lib.directory)) / "Absolution"
+        removed_file = album_dir / "01 First.mp3"
+        kept_file = album_dir / "02 Second.mp3"
+        album_dir.mkdir(parents=True)
+        removed_file.write_bytes(b"first")
+        kept_file.write_bytes(b"second")
+
+        self.lib.add(
+            library.Item(
+                title="First", album="Absolution", path=bytes(removed_file)
+            )
+        )
+        self.lib.add(
+            library.Item(
+                title="Second", album="Absolution", path=bytes(kept_file)
+            )
+        )
+
+        self.run_command("remove", "-d", "-f", "title:First")
+
+        assert not removed_file.exists()
+        assert kept_file.exists()
+        assert album_dir.exists()

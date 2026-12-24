@@ -46,6 +46,44 @@ log = logging.getLogger("beets")
 AlbumOrItem = TypeVar("AlbumOrItem", "Album", "Item")
 
 
+def _has_library_files(lib: Library, directory: Path) -> bool:
+    """Return whether any item or album art in `lib` lives under `directory`."""
+    raw_dir = bytestring_path(directory)
+    with lib.music_dir_context():
+        db_dir = normalize_path_for_db(raw_dir)
+    if not db_dir:
+        return False
+    # Stored library-relative paths always use POSIX separators.
+    sep = b"/" if not os.path.isabs(db_dir) else os.fsencode(os.sep)
+    prefix = db_dir.rstrip(sep) + sep
+    params = (db_dir, len(prefix), prefix)
+    case_sensitive = util.case_sensitive(raw_dir)
+    with lib.transaction() as tx:
+        for table, column in (("items", "path"), ("albums", "artpath")):
+            if case_sensitive:
+                clause = f"({column} = ?) OR (substr({column}, 1, ?) = ?)"
+            else:
+                clause = (
+                    f"(BYTELOWER({column}) = BYTELOWER(?)) "
+                    f"OR (substr(BYTELOWER({column}), 1, ?) = BYTELOWER(?))"
+                )
+            if tx.query(
+                f"SELECT 1 FROM {table} WHERE {clause} LIMIT 1", params
+            ):
+                return True
+    return False
+
+
+def _prune_library_dirs(lib: Library, path: bytes) -> None:
+    """Prune empty/clutter-only directories while keeping library files."""
+    util.prune_dirs(
+        path,
+        lib.directory,
+        clutter=beets.config["clutter"].as_str_seq(),
+        protected=lambda directory: _has_library_files(lib, directory),
+    )
+
+
 class LibModel(dbcore.Model["Library"]):
     """Shared concrete functionality for Items and Albums."""
 
@@ -461,11 +499,7 @@ class Album(LibModel):
         )
         if operation == MoveOperation.MOVE:
             util.move(old_art, new_art)
-            util.prune_dirs(
-                os.path.dirname(old_art),
-                self.db.directory,
-                clutter=beets.config["clutter"].as_str_seq(),
-            )
+            _prune_library_dirs(self.db, os.path.dirname(old_art))
         elif operation == MoveOperation.COPY:
             util.copy(old_art, new_art)
         elif operation == MoveOperation.LINK:
@@ -1150,11 +1184,7 @@ class Item(LibModel):
         # Delete the associated file.
         if delete:
             util.remove(self.path)
-            util.prune_dirs(
-                os.path.dirname(self.path),
-                self.db.directory,
-                clutter=beets.config["clutter"].as_str_seq(),
-            )
+            _prune_library_dirs(self.db, os.path.dirname(self.path))
 
         self.db._memotable = {}
         self.db._group_memotable = {}
@@ -1224,11 +1254,7 @@ class Item(LibModel):
 
         # Prune vacated directory.
         if operation == MoveOperation.MOVE:
-            util.prune_dirs(
-                os.path.dirname(old_path),
-                self.db.directory,
-                clutter=beets.config["clutter"].as_str_seq(),
-            )
+            _prune_library_dirs(self.db, os.path.dirname(old_path))
 
     # Templating.
 

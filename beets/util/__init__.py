@@ -16,7 +16,7 @@ import tempfile
 import traceback
 import unicodedata
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from copy import deepcopy
 from enum import Enum
@@ -324,13 +324,15 @@ def prune_dirs(
     path: PathLike,
     root: PathLike | None = None,
     clutter: Sequence[str] = (".DS_Store", "Thumbs.db"),
+    protected: Callable[[Path], bool] | None = None,
 ) -> None:
     """If path is an empty directory, then remove it. Recursively remove
     path's ancestry up to root (which is never removed) where there are
     empty directories. If path is not contained in root, then nothing is
     removed. Glob patterns in clutter are ignored when determining
-    emptiness. If root is not provided, then only path may be removed
-    (i.e., no recursive removal).
+    emptiness. If `protected` returns True for a directory, stop pruning
+    at that directory. If root is not provided, then only path may be
+    removed (i.e., no recursive removal).
     """
     path = Path(os.fsdecode(normpath(path)))
     root = Path(os.fsdecode(normpath(root))) if root else None
@@ -356,6 +358,8 @@ def prune_dirs(
         if not os.path.exists(directory):
             # Directory gone already.
             continue
+        if protected is not None and protected(directory):
+            break
         match_paths = [bytestring_path(d) for d in os.listdir(str_directory)]
         try:
             if fnmatch_all(match_paths, bytes_clutter):
