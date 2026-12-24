@@ -388,6 +388,20 @@ class PruneTest(BeetsTestCase):
         assert self.base.exists()
         assert not self.sub.exists()
 
+    def test_prune_stops_at_protected_directory(self):
+        nested = self.sub / "nested"
+        nested.mkdir()
+        (self.sub / "keep.txt").touch()
+        util.prune_dirs(
+            nested,
+            self.base,
+            clutter=["*"],
+            protected=lambda directory: directory == self.sub,
+        )
+        assert not nested.exists()
+        assert self.sub.exists()
+        assert (self.sub / "keep.txt").exists()
+
 
 class WalkTest(BeetsTestCase):
     def setUp(self):
