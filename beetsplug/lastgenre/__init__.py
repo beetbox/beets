@@ -142,6 +142,7 @@ class LastGenrePlugin(plugins.BeetsPlugin):
                 "pretend": False,
                 "ignorelist": {},
                 "aliases": True,
+                "offline": False,
             }
         )
         config["lastfm"].add({"api_key": plugins.LASTFM_KEY})
@@ -528,13 +529,13 @@ class LastGenrePlugin(plugins.BeetsPlugin):
     def _try_resolve_existing_genres(
         self, obj: LibModel, genres: list[str]
     ) -> GenresWithLabel | None:
-        """Handle existing genres when not forcing.
+        """Handle existing genres when not forcing, or when offline.
 
-        Clean up existing genres if enabled, or return them unchanged. Return
-        ``None`` if cleanup is enabled but fails to resolve, leaving fallback
-        handling to the caller.
+        Clean up existing genres if enabled or offline, or return them
+        unchanged. Return ``None`` if cleanup fails to resolve, leaving
+        fallback handling to the caller.
         """
-        if self.config["cleanup_existing"]:
+        if self.config["cleanup_existing"] or self.config["offline"]:
             keep_genres = [g.lower() for g in genres]
             return self._try_resolve_stage(
                 "cleanup", keep_genres, [], artist=self._artist_for_filter(obj)
@@ -722,6 +723,15 @@ class LastGenrePlugin(plugins.BeetsPlugin):
         new_genres = []
         existing_genres = self._get_existing_genres(obj)
 
+        if self.config["offline"]:
+            if existing_genres and (
+                resolved := self._try_resolve_existing_genres(
+                    obj, existing_genres
+                )
+            ):
+                return resolved
+            return self._last_resort(existing_genres)
+
         if existing_genres and not self.config["force"]:
             if resolved := self._try_resolve_existing_genres(
                 obj, existing_genres
@@ -905,6 +915,13 @@ class LastGenrePlugin(plugins.BeetsPlugin):
             action="store_true",
             dest="album",
             help="match albums instead of items (default)",
+        )
+        lastgenre_cmd.parser.add_option(
+            "-o",
+            "--offline",
+            dest="offline",
+            action="store_true",
+            help="cleanup existing genres only, no network lookups",
         )
         lastgenre_cmd.parser.set_defaults(album=True)
 
