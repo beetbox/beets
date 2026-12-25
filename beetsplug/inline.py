@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import itertools
+import threading
 import traceback
+import types
 from typing import TYPE_CHECKING, Any
 
 from beets import config
@@ -18,6 +20,34 @@ if TYPE_CHECKING:
 
 
 FUNC_NAME = "__INLINE_FUNC__"
+_SENTINEL = object()
+_ACTIVE = threading.local()
+
+
+def _active_fields() -> set[tuple[type[LibModel], int, str]]:
+    """Return the per-thread set of inline fields currently evaluating."""
+    active: set[tuple[type[LibModel], int, str]] | None = getattr(
+        _ACTIVE, "fields", None
+    )
+    if active is None:
+        active = set()
+        _ACTIVE.fields = active
+    return active
+
+
+def _raw_get(obj: LibModel, key: str) -> Any:
+    """Return an object's underlying fixed or flexible value, or `_SENTINEL`."""
+    if key in obj._fields:
+        if key in obj._values_fixed:
+            return obj._values_fixed[key]
+        return obj._type(key).null
+    if key in obj._values_flex:
+        return obj._values_flex[key]
+    lower_key = key.lower()
+    for flex_key in obj._values_flex:
+        if flex_key.lower() == lower_key:
+            return obj._values_flex[flex_key]
+    return _SENTINEL
 
 
 class InlineError(Exception):
@@ -95,40 +125,52 @@ class InlinePlugin(BeetsPlugin):
         else:
             is_expr = True
 
-        def _dict_for(obj: LibModel) -> JSONDict:
-            out = {}
+        def _dict_for(
+            obj: LibModel,
+            obj_id: int,
+            active: set[tuple[type[LibModel], int, str]],
+        ) -> JSONDict:
+            out: JSONDict = {}
             for key in obj.keys(computed=False):
-                if key == field_name:
-                    continue
-                out[key] = obj._get(key)
+                if (type(obj), obj_id, key) in active:
+                    raw = _raw_get(obj, key)
+                    out[key] = None if raw is _SENTINEL else raw
+                else:
+                    out[key] = obj._get(key)
 
             if album:
                 out["items"] = list(obj.items())
             return out
 
-        if is_expr:
-            # For expressions, just evaluate and return the result.
-            def _expr_func(obj: LibModel) -> Any:
-                values = _dict_for(obj)
-                values["db_obj"] = obj
-                try:
-                    return eval(code, values)
-                except Exception as exc:
-                    raise InlineError(python_code, exc)
+        def _evaluate(obj: LibModel) -> Any:
+            obj_id = obj.id if obj.id is not None else id(obj)
+            marker = (type(obj), obj_id, field_name)
+            active = _active_fields()
+            if marker in active:
+                # Break recursion by returning the stored value when shadowing.
+                raw = _raw_get(obj, field_name)
+                if raw is not _SENTINEL:
+                    return raw
+                raise RecursionError(
+                    f"recursive reference to inline field '{field_name}'"
+                )
 
-            return _expr_func
-
-        # For function bodies, invoke the function with values as global
-        # variables.
-        def _func_func(obj: LibModel) -> Any:
-            old_globals = dict(func.__globals__)
-            func.__globals__.update(_dict_for(obj))
+            active.add(marker)
             try:
-                return func(obj)
+                values = _dict_for(obj, obj_id, active)
+                if is_expr:
+                    values["db_obj"] = obj
+                    return eval(code, values)
+                # Use a fresh globals dict so nested/concurrent calls stay isolated.
+                bound_func = types.FunctionType(
+                    func.__code__, {**func.__globals__, **values}
+                )
+                return bound_func(obj)
+            except InlineError:
+                raise
             except Exception as exc:
-                raise InlineError(python_code, exc)
+                raise InlineError(python_code, exc) from exc
             finally:
-                func.__globals__.clear()
-                func.__globals__.update(old_globals)
+                active.discard(marker)
 
-        return _func_func
+        return _evaluate
