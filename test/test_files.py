@@ -38,6 +38,12 @@ class MoveTest(BeetsTestCase):
 
         self.otherdir = self.temp_path / "testotherdir"
 
+    def test_move_changes_filename_case(self):
+        self.i.move()
+        self.i.title = "THREE"
+        self.i.move()
+        assert "THREE.mp3" in os.listdir(self.dest.parent)
+
     def test_move_arrives(self):
         self.i.move()
         assert self.dest.exists()
@@ -212,6 +218,25 @@ class AlbumFileTest(BeetsTestCase):
         self.ai = self.lib.add_album((self.i,))
         # Alternate destination dir.
         self.otherdir = os.fsencode(self.temp_path / "testotherdir")
+
+    def test_move_changes_album_directory_case(self):
+        old = self.i.filepath.parent
+        art = old / "cover.jpg"
+        art.touch()
+        self.ai.artpath = os.fsencode(art)
+        self.ai.album = old.name.upper()
+        self.ai.move()
+        assert old.name.upper() in os.listdir(old.parent)
+        assert self.ai.art_filepath.name == art.name
+        assert self.ai.art_filepath.exists()
+
+    @unittest.skipUnless(os.name == "nt", "Windows case-only rename")
+    def test_move_leaves_shared_directory_case_alone(self):
+        old = self.i.filepath.parent
+        (old / "unrelated.txt").touch()
+        self.ai.album = old.name.upper()
+        self.ai.move()
+        assert old.name in os.listdir(old.parent)
 
     def test_albuminfo_move_changes_paths(self):
         self.ai.album = "newAlbumName"
