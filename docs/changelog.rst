@@ -36,6 +36,8 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :ref:`import-cmd`: Keep custom library fields available while matching files
+  during a reimport, without replacing metadata read from the files. :bug:`4537`
 
 ..
     For plugin developers
