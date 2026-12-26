@@ -2409,6 +2409,19 @@ class ReimportTest(AutotagImportTestCase):
     def _item(self):
         return self.lib.items().get()
 
+    def test_file_reimport_reads_flexattrs_before_matching(self):
+        self._setup_session()
+        stored = self._item()
+        stored.title = "database only"
+        stored.store()
+        factory = ImportTaskFactory(stored.path, self.importer)
+
+        item = factory.read_item(stored.path)
+
+        assert item.baz == "qux"
+        assert item.title != stored.title
+        assert item.id is None
+
     def test_reimported_album_gets_new_metadata(self):
         self._setup_session()
         assert self._album().album == "\xe4lbum"
