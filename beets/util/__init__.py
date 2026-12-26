@@ -506,6 +506,13 @@ def move(path: PathLike, dest: PathLike, replace: bool = False) -> None:
     if os.path.isdir(syspath(dest)):
         raise FilesystemError("destination is directory", "move", (path, dest))
     if samefile(path, dest):
+        # Windows preserves the spelling of a filename until it is renamed.
+        if os.name == "nt":
+            src, dst = syspath(path), syspath(dest)
+            if os.path.normcase(src) == os.path.normcase(dst) and (
+                os.path.basename(src) != os.path.basename(dst)
+            ):
+                os.rename(src, dst)
         return
     if os.path.exists(syspath(dest)) and not replace:
         raise FilesystemError("file exists", "rename", (path, dest))
