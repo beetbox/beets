@@ -36,6 +36,8 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :ref:`import-cmd`: Show the credited artist in match previews and candidate
+  lists when ``artist_credit`` is enabled. :bug:`5010`
 
 ..
     For plugin developers

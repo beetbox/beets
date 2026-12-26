@@ -72,7 +72,7 @@ class Change:
         parts.append(
             ui.colorize(
                 self.match.distance.color,
-                f"{self.match.info.artist} - {self.match.info.name}",
+                f"{self.match.info.raw_data['artist']} - {self.match.info.name}",
             )
         )
 
@@ -94,7 +94,10 @@ class Change:
         and artist name.
         """
         # Artist.
-        artist_l, artist_r = self.source.artist, self.match.info.artist or ""
+        artist_l, artist_r = (
+            self.source.artist,
+            self.match.info.raw_data["artist"] or "",
+        )
         if artist_r == VARIOUS_ARTISTS:
             # Hide artists for VA releases.
             artist_l, artist_r = "", ""
