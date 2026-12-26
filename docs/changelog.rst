@@ -36,6 +36,8 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :doc:`plugins/playlist`: Match macOS playlist entries even when the library
+  uses a different Unicode normalization for the same path. :bug:`4739`
 
 ..
     For plugin developers
