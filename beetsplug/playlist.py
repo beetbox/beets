@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Literal
 
@@ -66,11 +68,19 @@ class PlaylistQuery(InQuery[bytes]):
                             # ignore blank lines, comments, and extm3u extension
                             continue
 
-                        paths.append(
-                            beets.util.normpath(
-                                os.path.join(relative_to_bytes, line.rstrip())
-                            )
+                        path = beets.util.normpath(
+                            os.path.join(relative_to_bytes, line)
                         )
+                        paths.append(path)
+                        # macOS can resolve both forms to the same file.
+                        if sys.platform == "darwin":
+                            decoded = os.fsdecode(path)
+                            for form in ("NFC", "NFD"):
+                                normalized = unicodedata.normalize(
+                                    form, decoded
+                                )
+                                if normalized != decoded:
+                                    paths.append(os.fsencode(normalized))
                     break
             except OSError:
                 paths.clear()

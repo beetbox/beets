@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from shlex import quote
+from unittest.mock import patch
 
 import platformdirs
 
@@ -113,6 +114,15 @@ class PlaylistQueryTest:
 
 
 class PlaylistTestRelativeToLib(PlaylistQueryTest, PlaylistTestCase):
+    def test_macos_unicode_equivalent_paths(self):
+        path = Path(self.music_dir) / "Cu\u0308rten.mp3"
+        self.add_item(path=os.fsencode(path), title="decomposed")
+        self.absolute_playlist_path.write_bytes(os.fsencode("C\xfcrten.mp3"))
+
+        with patch("sys.platform", "darwin"):
+            query = PlaylistQuery(None, "absolute", None)
+        assert [i.title for i in self.lib.items(query)] == ["decomposed"]
+
     def setup_test(self):
         self.config["playlist"]["relative_to"] = "library"
 
