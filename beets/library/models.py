@@ -453,7 +453,12 @@ class Album(LibModel):
         if new_art == old_art:
             return
 
-        new_art = util.unique_path(new_art)
+        if not (
+            operation == MoveOperation.MOVE
+            and os.path.normcase(old_art) == os.path.normcase(new_art)
+            and samefile(old_art, new_art)
+        ):
+            new_art = util.unique_path(new_art)
         log.debug(
             "moving album art {} to {}",
             util.displayable_path(old_art),
@@ -507,6 +512,7 @@ class Album(LibModel):
 
         # Move items.
         items = list(self.items())
+        old_dir = items[0].filepath.parent if items else None
         moved_item_dir = None
         for item in items:
             old_path = item.path
@@ -516,6 +522,24 @@ class Album(LibModel):
 
         # Move art.
         self.move_art(operation, item_dir=moved_item_dir)
+
+        # A file rename cannot change the spelling of its parent directory.
+        # Only rename a directory belonging exclusively to this album.
+        if os.name == "nt" and operation == MoveOperation.MOVE and old_dir:
+            new_dir = items[0].filepath.parent
+            if (
+                old_dir == new_dir
+                and old_dir.name != new_dir.name
+                and Path(os.fsdecode(basedir)) in old_dir.parents
+                and old_dir.samefile(new_dir)
+                and not old_dir.is_symlink()
+            ):
+                contents = {item.filepath for item in items}
+                if art := self.art_filepath:
+                    contents.add(art)
+                if set(old_dir.iterdir()) == contents:
+                    old_dir.rename(new_dir)
+
         if store:
             self.store()
 
