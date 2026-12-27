@@ -1,3 +1,4 @@
+import codecs
 import os
 from pathlib import Path
 from shlex import quote
@@ -67,6 +68,13 @@ class PlaylistTestCase(PluginTestCase):
 
 
 class PlaylistQueryTest:
+    def test_query_with_utf8_bom(self):
+        path = self.absolute_playlist_path
+        path.write_bytes(codecs.BOM_UTF8 + path.read_bytes())
+
+        results = self.lib.items("playlist:absolute")
+        assert {i.title for i in results} == {"some item", "another item"}
+
     def test_ignores_blank_lines_and_comments_in_playlist(self):
         track_paths = [
             os.fsencode(self.music_dir / self.c_track_path),
@@ -154,6 +162,25 @@ class PlaylistUpdateTest:
 
 
 class PlaylistTestItemMoved(PlaylistUpdateTest, PlaylistTestCase):
+    def test_move_first_track_with_utf8_bom(self):
+        path = self.relative_playlist_path
+        path.write_bytes(
+            codecs.BOM_UTF8 + os.fsencode(self.c_track_path) + b"\r\n"
+        )
+        item = self.lib.items("title::^some")[0]
+        beets.plugins.send(
+            "item_moved",
+            item=item,
+            source=item.path,
+            destination=os.fsencode(self.music_dir / self.i_track_path),
+        )
+        beets.plugins.send("cli_exit", lib=self.lib)
+
+        assert (
+            path.read_bytes()
+            == codecs.BOM_UTF8 + os.fsencode(self.i_track_path) + b"\r\n"
+        )
+
     def test_item_moved(self):
         # Emit item_moved event for an item that is in a playlist
         q = f"path:{quote(str(self.music_dir / self.f_track_path))}"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import codecs
 import os
 import tempfile
 from pathlib import Path
@@ -15,6 +16,7 @@ from beets.util import path_as_posix
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
+    from io import BufferedReader
 
     from beets.dbcore.query import FieldQueryType
     from beets.library import Item, Library
@@ -22,6 +24,13 @@ if TYPE_CHECKING:
 
 def is_m3u_file(path: str) -> bool:
     return Path(path).suffix.lower() in {".m3u", ".m3u8"}
+
+
+def _consume_bom(fp: BufferedReader) -> bytes:
+    """Read an optional UTF-8 signature without decoding filesystem paths."""
+    if fp.peek(len(codecs.BOM_UTF8)).startswith(codecs.BOM_UTF8):
+        return fp.read(len(codecs.BOM_UTF8))
+    return b""
 
 
 class PlaylistQuery(InQuery[bytes]):
@@ -60,6 +69,7 @@ class PlaylistQuery(InQuery[bytes]):
                         relative_to = config["relative_to"].as_filename()
                     relative_to_bytes = beets.util.bytestring_path(relative_to)
 
+                    _consume_bom(f)
                     for line in f:
                         line = line.rstrip()
                         if not line or line.startswith(b"#"):
@@ -165,6 +175,7 @@ class PlaylistPlugin(BeetsPlugin):
         with tempfile.NamedTemporaryFile(mode="w+b", delete=False) as tempfp:
             new_playlist = tempfp.name
             with open(filename, mode="rb") as fp:
+                tempfp.write(_consume_bom(fp))
                 for line in fp:
                     original_path = line.rstrip(b"\r\n")
 
