@@ -23,13 +23,22 @@ New features
 Bug fixes
 ~~~~~~~~~
 
+- :ref:`import-cmd`: Prevent :ref:`remux_mp3_in_wav` from deleting files that
+  already have a ``.mp3`` extension after extracting the MP3 stream in place.
+  :bug:`6748`
+- :doc:`plugins/musicbrainz`: Fix the deprecated ``searchlimit`` option being
+  ignored since 2.4.0. It now works again and shows a deprecation warning.
+  :bug:`7231`
 - :doc:`plugins/bareasc`: Fix a crash when a bare-ASCII (``#``) query reaches a
   row with a ``NULL`` value in one of the searched columns. The ``unidecode``
   SQLite function now passes ``NULL`` through instead of raising, which
-  previously surfaced as a ``DBCustomFunctionError``. - :doc:`plugins/badfiles`:
-  Detach stdin from the controlling terminal when running checker commands, so a
-  checker can no longer leave the terminal in a modified state (e.g. with input
-  echo disabled) after ``beet bad``. :bug:`6750`
+  previously surfaced as a ``DBCustomFunctionError``.
+- :doc:`plugins/badfiles`: Detach stdin from the controlling terminal when
+  running checker commands, so a checker can no longer leave the terminal in a
+  modified state (e.g. with input echo disabled) after ``beet bad``. :bug:`6750`
+- Fix template parsing so that function arguments can contain balanced curly
+  braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
+  producing an error. :bug:`2676`
 
 ..
     For plugin developers
@@ -41,6 +50,10 @@ Other changes
 - Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
   disable moving: use ``-M`` as well when ``move`` is enabled in the
   configuration. :bug:`6190`
+- :doc:`plugins/permissions`: Document which paths the plugin changes and that a
+  failure to set permissions only logs a warning. :bug:`6477`
+- :doc:`plugins/scrub`: Clarify that automatic scrubbing occurs during import
+  and that the command can be used to clean files already in the library.
 
 2.15.0 (December 06, 2026)
 --------------------------
