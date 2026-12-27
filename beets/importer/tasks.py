@@ -1460,12 +1460,21 @@ class ImportTaskFactory:
                 path = mp3_path
 
         try:
-            return library.Item.from_path(path)
+            item = library.Item.from_path(path)
         except library.ReadError as exc:
             if isinstance(exc.reason, mediafile.FileTypeError):
                 # Silently ignore other non-music files.
                 pass
-        return None
+            return None
+
+        # Make stored flexible attributes available to early import stages
+        # without replacing metadata read from the file.
+        existing = self.session.lib.items(PathQuery("path", item.path)).get()
+        if existing:
+            for key, value in existing._values_flex.items():
+                if key not in item:
+                    item[key] = value
+        return item
 
 
 _MULTIDISC_MARKERS = (
