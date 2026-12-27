@@ -47,6 +47,8 @@ Other changes
 - Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
   disable moving: use ``-M`` as well when ``move`` is enabled in the
   configuration. :bug:`6190`
+- :doc:`plugins/web`: Upgrade the bundled front-end libraries: jQuery 1.7.1 to
+  4.1.0, Underscore 1.2.2 to 1.13.8 and Backbone 0.5.3 to 1.6.1.
 - :doc:`plugins/permissions`: Document which paths the plugin changes and that a
   failure to set permissions only logs a warning. :bug:`6477`
 - :doc:`plugins/scrub`: Clarify that automatic scrubbing occurs during import
