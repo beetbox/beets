@@ -38,6 +38,8 @@ Other changes
 - Clarify in the FAQ and in the ``import -C`` help text that ``-C`` does not
   disable moving: use ``-M`` as well when ``move`` is enabled in the
   configuration. :bug:`6190`
+- :doc:`plugins/web`: Upgrade the bundled front-end libraries: jQuery 1.7.1 to
+  4.1.0, Underscore 1.2.2 to 1.13.8 and Backbone 0.5.3 to 1.6.1.
 
 2.15.0 (December 06, 2026)
 --------------------------
@@ -283,8 +285,6 @@ Other changes
 - Beets now requires Python 3.11.5 or later. Every fixed release of
   ``soupsieve`` (3.0.2 and up) needs it, so with 3.11.0 to 3.11.4 still
   supported the lockfile kept a vulnerable ``soupsieve`` for those versions.
-- :doc:`plugins/web`: Upgrade the bundled front-end libraries: jQuery 1.7.1 to
-  4.1.0, Underscore 1.2.2 to 1.13.8 and Backbone 0.5.3 to 1.6.1.
 - :doc:`plugins/spotify`: Correct the ``spotifysync`` long option to ``--force``
   and document selecting tracks with a query.
 
