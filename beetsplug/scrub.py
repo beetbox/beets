@@ -1,5 +1,5 @@
 """Cleans extraneous metadata from files' tags via a command or
-automatically whenever tags are written.
+automatically during import.
 """
 
 from __future__ import annotations

@@ -322,6 +322,7 @@ class Parser:
         # Append comma (ARG_SEP) to the list of special characters only when
         # parsing function arguments.
         text_parts = []
+        depth = 0  # unescaped "{" seen in this expression and not yet closed
 
         while self.pos < len(self.string):
             char = self.string[self.pos]
@@ -353,6 +354,8 @@ class Parser:
                 # ${ is not an escape sequence: this is ambiguous with
                 # the start of a symbol and it's not necessary (just
                 # using { suffices in all cases).
+                if next_char == GROUP_CLOSE and depth:
+                    depth -= 1
                 text_parts.append(next_char)
                 self.pos += 2  # Skip the next character.
                 continue
@@ -368,10 +371,15 @@ class Parser:
             elif char == FUNC_DELIM:
                 # Parse a function call.
                 self.parse_call()
+            elif char == GROUP_CLOSE and depth:
+                depth -= 1
+                text_parts.append(char)
+                self.pos += 1
             elif char in self.terminator_chars + self.extra_special_chars:
                 # Template terminated.
                 break
             elif char == GROUP_OPEN:
+                depth += 1
                 # Start of a group has no meaning hear; just pass
                 # through the character.
                 text_parts.append(char)

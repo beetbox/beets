@@ -336,7 +336,7 @@ class PlexUpdate(BeetsPlugin):
             self.api.update_library()
             log.info("Started library update successfully.")
         except UserError as e:
-            log.exception("Plex library update failed: %s", e)
+            log.exception("Plex library update failed: {}", e)
         except UnauthorizedPlexError:
             log.error(
                 "Plex library update failed: the server rejected the "

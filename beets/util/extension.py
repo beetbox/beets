@@ -112,7 +112,7 @@ def fix_extension(path_bytes: PathBytes, logger: Logger | None = None) -> bytes:
     out = output.stdout.decode("utf-8")
     err = output.stderr.decode("utf-8")
     if err != "" and logger:
-        logger.error("Error with ffprobe\n", err)
+        logger.error("Error with ffprobe:\n{}", err)
     # `splitlines` rather than splitting on "\n": ffprobe terminates its
     # lines with CRLF on Windows.
     for line in out.splitlines():
@@ -170,5 +170,6 @@ def remux_mpeglayer3_wav(path: AnyPath) -> AnyPath | None:
     mp3_path = syspath.with_suffix(".mp3")
     mp3_path.write_bytes(mp3_data)
 
-    util.remove(path)
+    if not syspath.samefile(mp3_path):
+        util.remove(path)
     return util.as_path_like(mp3_path, like=path)
