@@ -16,6 +16,9 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
+  between auto (following the OS preference), light and dark, and remembers the
+  choice in the browser.
 
 Bug fixes
 ~~~~~~~~~
