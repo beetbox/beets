@@ -5,6 +5,8 @@ import sys
 from typing import TYPE_CHECKING, Any, ClassVar
 from unittest import mock
 
+import pytest
+
 from beets import importer
 from beets.test.helper import (
     AutotagImportHelper,
@@ -199,3 +201,35 @@ class TestFetchartCli(IOMixin, PluginTestHelper):
         )
         fa = FetchArtPlugin()
         assert len(fa.sources) == 3
+
+    def test_cover_format_normalizes_alias_and_reformats_rgba_png(self):
+        from beets.util.artresizer import ArtResizer, PILBackend
+        from beetsplug.fetchart import Candidate
+
+        self.config["fetchart"].set(
+            {"cover_format": "jpg", "deinterlace": True}
+        )
+        fa = FetchArtPlugin()
+        assert fa.cover_format == "JPEG"
+
+        image_mod = pytest.importorskip("PIL.Image")
+
+        src = self.album.filepath / "rgba_cover.png"
+        image_mod.new("RGBA", (32, 32), (10, 20, 30, 128)).save(src)
+
+        resizer = ArtResizer()
+        resizer.local_method = PILBackend()
+        candidate = Candidate(log=fa._log, path=src, source_name="filesystem")
+
+        with (
+            mock.patch.object(ArtResizer, "shared", resizer),
+            mock.patch.object(
+                resizer, "deinterlace", wraps=resizer.deinterlace
+            ) as deinterlace_mock,
+        ):
+            candidate.resize(fa)
+
+        assert candidate.path is not None
+        assert candidate.path.suffix == ".jpg"
+        assert resizer.get_format(candidate.path) == "JPEG"
+        deinterlace_mock.assert_not_called()

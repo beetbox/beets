@@ -253,6 +253,8 @@ class Candidate:
         while current_check not in [ImageAction.BAD, ImageAction.EXACT]:
             self._resize(plugin, current_check)
             checks_performed.append(current_check)
+            if current_check == ImageAction.REFORMAT and plugin.deinterlace:
+                checks_performed.append(ImageAction.DEINTERLACE)
             current_check = self.validate(
                 plugin, skip_check_for=checks_performed
             )
@@ -1351,9 +1353,12 @@ class FetchArtPlugin(plugins.BeetsPlugin, RequestMixin):
         self.fallback = self.config["fallback"].as_optional_path()
         self.store_source = self.config["store_source"].get(bool)
 
-        self.cover_format = self.config["cover_format"].get(
-            confuse.Optional(str)
-        )
+        cover_format = self.config["cover_format"].get(confuse.Optional(str))
+        if cover_format:
+            cover_format = cover_format.strip().upper()
+            if cover_format == "JPG":
+                cover_format = "JPEG"
+        self.cover_format = cover_format
 
         if self.config["auto"]:
             # Enable two import hooks when fetching is enabled.

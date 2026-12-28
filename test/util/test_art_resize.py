@@ -97,6 +97,31 @@ class ArtResizerFileSizeTest(CleanupModulesMixin, BeetsTestCase):
         with Image.open(path) as img:
             assert "progression" not in img.info
 
+    @SKIP_PIL
+    def test_pil_reformat_rgba_png_to_jpeg(self):
+        """Test PIL reformat converts RGBA and palette PNG images to JPEG."""
+        import tempfile
+
+        from PIL import Image
+
+        backend = PILBackend()
+        resizer = ArtResizer()
+        resizer.local_method = backend
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            for mode, color in [("RGBA", (255, 0, 0, 128)), ("P", 1)]:
+                src = tmp_path / f"cover_{mode}.png"
+                Image.new(mode, (32, 32), color).save(src)
+
+                out = resizer.reformat(src, "JPEG", deinterlaced=True)
+                assert out.suffix == ".jpg"
+                assert out.exists()
+                assert not src.exists()
+                assert resizer.get_format(out) == "JPEG"
+                with Image.open(out) as img:
+                    assert "progression" not in img.info
+
     @SKIP_IMAGEMAGICK
     def test_im_file_deinterlace(self):
         """Test ImageMagick deinterlace function.

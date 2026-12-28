@@ -578,7 +578,13 @@ class PILBackend(LocalBackend):
 
         try:
             with Image.open(syspath(source)) as im:
-                im.save(os.fsdecode(target), progressive=not deinterlaced)
+                out_im = im
+                if target.suffix.lower() in (
+                    ".jpg",
+                    ".jpeg",
+                ) and im.mode not in ("RGB", "L", "CMYK"):
+                    out_im = im.convert("RGB")
+                out_im.save(os.fsdecode(target), progressive=not deinterlaced)
                 return target
         except (
             ValueError,
