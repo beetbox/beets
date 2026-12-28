@@ -490,6 +490,9 @@ def test_split_on_feat(given: str, expected: tuple[str, str | None]) -> None:
         # Multi-word keyword tests
         ("Song (Club Mix)", ["club mix"], "Song ft. Bob (Club Mix)"),  # Positive: matches multi-word
         ("Song (Club Remix)", ["club mix"], "Song (Club Remix) ft. Bob"),  # Negative: no match
+        # keywords match whole words only
+        ("Song (Demons)", None, "Song (Demons) ft. Bob"),
+        ("Creep (Radiohead Cover)", None, "Creep (Radiohead Cover) ft. Bob"),
     ],
 )  # fmt: skip
 def test_insert_ft_into_title(
