@@ -42,6 +42,9 @@ Bug fixes
 - :doc:`plugins/duplicates`: Raise a ``UserError`` instead of an unhandled
   ``AttributeError`` when a configured ``tiebreak`` field does not exist.
   :bug:`6227`
+- :doc:`plugins/fetchart`: Convert non-RGB images (such as RGBA or palette PNGs)
+  to RGB before reformatting to JPEG, and normalize ``cover_format`` values such
+  as ``JPG`` or lowercase names so conversion succeeds with Pillow. :bug:`4452`
 
 ..
     For plugin developers
