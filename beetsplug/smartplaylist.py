@@ -79,6 +79,7 @@ class SmartPlaylistPlugin(plugins.BeetsPlugin):
         self.config["prefix"].redact = True  # May contain username/password.
         self._matched_playlists: set[PlaylistMatch] = set()
         self._unmatched_playlists: set[PlaylistMatch] = set()
+        self._queries_built = False
         # validate output format
         self.config["output"].get(confuse.Choice(["m3u", "extm3u"]))
 
@@ -278,6 +279,8 @@ class SmartPlaylistPlugin(plugins.BeetsPlugin):
 
             self._unmatched_playlists.add((playlist["name"], q_match, a_match))
 
+        self._queries_built = True
+
     def _matches_query(self, model: LibModel, query: PlaylistQuery) -> bool:
         if not query:
             return False
@@ -295,7 +298,7 @@ class SmartPlaylistPlugin(plugins.BeetsPlugin):
         return False
 
     def db_change(self, lib: Library, model: LibModel) -> None:
-        if self._unmatched_playlists is None:
+        if not self._queries_built:
             self.build_queries()
 
         for playlist in self._unmatched_playlists:

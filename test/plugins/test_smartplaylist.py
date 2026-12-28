@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, Mock, PropertyMock
 
 import pytest
@@ -10,12 +10,19 @@ import pytest
 from beets.dbcore.sort import FixedFieldSort, MultipleSort, NullSort
 from beets.library import Album, Item, parse_query_string
 from beets.test._common import item
-from beets.test.helper import BeetsTestCase, IOMixin, PathsMixin, PluginTestCase
+from beets.test.helper import (
+    BeetsTestCase,
+    IOMixin,
+    PathsMixin,
+    PluginTestCase,
+    PluginTestHelper,
+)
 from beets.ui import UserError
 from beets.util import CHAR_REPLACE
 from beetsplug.smartplaylist import SmartPlaylistPlugin
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
     from pathlib import Path
 
 _p = pytest.param
@@ -147,6 +154,7 @@ class SmartPlaylistTest(PlaylistDirMixin, BeetsTestCase):
 
         spl._unmatched_playlists = {pl1, pl2, pl3}
         spl._matched_playlists = set()
+        spl._queries_built = True
 
         spl.matches = Mock(return_value=False)
         spl.db_change(None, "nothing")
@@ -439,3 +447,66 @@ class SmartPlaylistCLITest(PlaylistDirMixin, IOMixin, PluginTestCase):
         assert "Updating 1 smart playlists..." in output
         assert "Creating playlist my_playlist.m3u: 1 tracks." in output
         assert "1 playlists would be updated" in output
+
+
+class TestSmartPlaylistAuto(PlaylistDirMixin, IOMixin, PluginTestHelper):
+    plugin = "smartplaylist"
+    preload_plugin = False
+
+    def configure(self, **options: Any) -> AbstractContextManager[None]:
+        return self.configure_plugin(
+            {
+                "playlist_dir": str(self.playlist_dir),
+                "playlists": [
+                    {"name": "rock.m3u", "query": "title:Rock"},
+                    {"name": "jazz.m3u", "query": "title:Jazz"},
+                ],
+                **options,
+            }
+        )
+
+    def read_playlist(self, name: str) -> bytes:
+        return (self.playlist_dir / name).read_bytes()
+
+    def test_modify_updates_the_playlist_that_the_change_matches(self):
+        with self.configure():
+            item = self.add_item(title="Pop song")
+            self.run_command("modify", "-y", "-M", "-W", "title=Rock song")
+
+        assert self.read_playlist("rock.m3u") == item.path + b"\n"
+        assert not (self.playlist_dir / "jazz.m3u").exists()
+
+    def test_modify_updates_each_playlist_that_the_change_matches(self):
+        with self.configure():
+            item = self.add_item(title="Pop song")
+            self.run_command("modify", "-y", "-M", "-W", "title=Rock Jazz")
+
+        assert self.read_playlist("rock.m3u") == item.path + b"\n"
+        assert self.read_playlist("jazz.m3u") == item.path + b"\n"
+
+    def test_a_later_change_keeps_the_playlists_matched_earlier(self):
+        with self.configure():
+            rock = self.add_item(title="Rock song")
+            jazz = self.add_item(title="Jazz song")
+            self.add_item(title="Pop song")
+            self.run_command("modify", "-y", "-M", "-W", "title:Pop", "year=1")
+
+        assert self.read_playlist("rock.m3u") == rock.path + b"\n"
+        assert self.read_playlist("jazz.m3u") == jazz.path + b"\n"
+
+    def test_remove_updates_the_playlist_that_it_matches(self):
+        kept = self.add_item(title="Rock kept")
+        self.add_item(title="Rock removed")
+
+        with self.configure():
+            self.run_command("remove", "-f", "title:removed")
+
+        assert self.read_playlist("rock.m3u") == kept.path + b"\n"
+        assert not (self.playlist_dir / "jazz.m3u").exists()
+
+    def test_auto_off_leaves_the_playlists_alone(self):
+        with self.configure(auto=False):
+            self.add_item(title="Pop song")
+            self.run_command("modify", "-y", "-M", "-W", "title=Rock song")
+
+        assert not (self.playlist_dir / "rock.m3u").exists()
