@@ -199,7 +199,7 @@ class FtInTitlePlugin(plugins.BeetsPlugin):
 
         # If we have keywords, require one of them to appear in the bracket text.
         # If kw == "", the lookahead becomes true and we match any bracket content.
-        kw = rf"\b(?={kw_inner})\b" if kw_inner else ""
+        kw = rf"\b(?:{kw_inner})\b" if kw_inner else ""
         return re.compile(
             rf"""
             (?:   # non-capturing group for the split

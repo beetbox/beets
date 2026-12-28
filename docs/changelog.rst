@@ -42,6 +42,10 @@ Bug fixes
 - :doc:`plugins/duplicates`: Raise a ``UserError`` instead of an unhandled
   ``AttributeError`` when a configured ``tiebreak`` field does not exist.
   :bug:`6227`
+- :doc:`plugins/ftintitle`: Match ``bracket_keywords`` as whole words again. A
+  bracket such as ``(Demons)`` or ``(Radiohead Cover)`` no longer counts as a
+  ``demo`` or ``radio`` qualifier, so the featured artist goes at the end of the
+  title.
 
 ..
     For plugin developers
