@@ -233,3 +233,17 @@ class TestFetchartCli(IOMixin, PluginTestHelper):
         assert candidate.path.suffix == ".jpg"
         assert resizer.get_format(candidate.path) == "JPEG"
         deinterlace_mock.assert_not_called()
+
+        self.config["fetchart"].set(
+            {"cover_format": " png ", "deinterlace": False}
+        )
+        fa_png = FetchArtPlugin()
+        assert fa_png.cover_format == "PNG"
+        candidate_png = Candidate(
+            log=fa_png._log, path=candidate.path, source_name="filesystem"
+        )
+        with mock.patch.object(ArtResizer, "shared", resizer):
+            candidate_png.resize(fa_png)
+        assert candidate_png.path is not None
+        assert candidate_png.path.suffix == ".png"
+        assert resizer.get_format(candidate_png.path) == "PNG"

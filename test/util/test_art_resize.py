@@ -110,7 +110,11 @@ class ArtResizerFileSizeTest(CleanupModulesMixin, BeetsTestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            for mode, color in [("RGBA", (255, 0, 0, 128)), ("P", 1)]:
+            for mode, color in [
+                ("RGBA", (255, 0, 0, 128)),
+                ("P", 1),
+                ("RGB", (255, 0, 0)),
+            ]:
                 src = tmp_path / f"cover_{mode}.png"
                 Image.new(mode, (32, 32), color).save(src)
 
