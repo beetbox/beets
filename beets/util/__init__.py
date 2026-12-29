@@ -994,10 +994,13 @@ def interactive_open(
     except ValueError:  # Malformed shell tokens.
         args = [command]
 
-    first, *rest = args
-
     # 'first' is duplicated because of argv[0]
-    os.execlp(*[first, first, *rest, *targets])
+    first, argv = args[0], [*args, *targets]
+    if platform.system() == "Windows":
+        # Windows joins the arguments with spaces without quoting them.
+        argv = [subprocess.list2cmdline([arg]) for arg in argv]
+
+    os.execlp(first, *argv)
 
 
 def case_sensitive(path: AnyStr) -> bool:

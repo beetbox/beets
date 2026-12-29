@@ -5,7 +5,9 @@ import os
 import platform
 import posixpath
 import re
+import shlex
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -544,3 +546,25 @@ class EditorCommandTest(unittest.TestCase):
         """Falls back to $EDITOR when no editor config or $VISUAL is set."""
         with patch.dict(os.environ, {"EDITOR": "emacs"}, clear=True):
             assert util.editor_command() == "emacs"
+
+
+@pytest.mark.parametrize(
+    "target", ["song.mp3", "Daft Punk/One More Time.mp3", "Björk/Jóga live.mp3"]
+)
+def test_interactive_open_passes_arguments_intact(target):
+    """Start a real program, since mocking `os.execlp` hides lost quoting."""
+    show_args = "print(ascii(__import__('sys').argv[1:]))"
+    command = shlex.join([sys.executable, "-c", show_args, ""])
+    script = (
+        "import os, sys; from beets import util; "
+        "util.interactive_open([os.fsencode(sys.argv[1])], sys.argv[2])"
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", script, target, command],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.stdout.strip() == ascii(["", target]), result.stderr

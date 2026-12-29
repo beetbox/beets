@@ -42,6 +42,8 @@ Bug fixes
 - :doc:`plugins/duplicates`: Raise a ``UserError`` instead of an unhandled
   ``AttributeError`` when a configured ``tiebreak`` field does not exist.
   :bug:`6227`
+- Fix paths with spaces being split on Windows when opening files with
+  :doc:`plugins/play` or ``beet config -e``. :bug:`7296`
 
 ..
     For plugin developers
