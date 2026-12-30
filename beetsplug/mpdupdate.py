@@ -106,6 +106,7 @@ class MPDUpdatePlugin(BeetsPlugin):
         resp = s.readline()
         if b"OK MPD" not in resp:
             self._log.warning("MPD connection failed: {0!r}", resp)
+            s.close()
             return
 
         if password:
