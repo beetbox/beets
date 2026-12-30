@@ -50,3 +50,8 @@ class TestThePlugin(PluginTestHelper):
         self.config["the"]["patterns"] = [PATTERN_THE, PATTERN_A]
         self.config["the"]["format"] = "{1} ({0})"
         assert ThePlugin().the_template_func("The A") == "The (A)"
+
+    def test_custom_pattern_with_capturing_groups(self):
+        self.config["the"]["patterns"] = [r"^(el|la)(\s)"]
+        self.config["the"]["format"] = FORMAT
+        assert ThePlugin().the_template_func("El Paso") == "Paso, El"

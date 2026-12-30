@@ -58,16 +58,15 @@ class ThePlugin(BeetsPlugin):
         """
         if text:
             m = re.compile(pattern, flags=re.IGNORECASE)
-            try:
-                t = m.findall(text)[0]
-            except IndexError:
+            match = m.search(text)
+            if match is None:
                 return text
-            else:
-                r = re.sub(m, "", text).strip()
-                if self.config["strip"]:
-                    return r
-                fmt = self.config["format"].as_str()
-                return fmt.format(r, t.strip()).strip()
+            t = match.group(0)
+            r = m.sub("", text).strip()
+            if self.config["strip"]:
+                return r
+            fmt = self.config["format"].as_str()
+            return fmt.format(r, t.strip()).strip()
         else:
             return ""
 
