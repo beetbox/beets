@@ -16,10 +16,16 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
+  between auto (following the OS preference), light and dark, and remembers the
+  choice in the browser.
 
 Bug fixes
 ~~~~~~~~~
 
+- :ref:`import-cmd`: Prevent :ref:`remux_mp3_in_wav` from deleting files that
+  already have a ``.mp3`` extension after extracting the MP3 stream in place.
+  :bug:`6748`
 - :doc:`plugins/musicbrainz`: Fix the deprecated ``searchlimit`` option being
   ignored since 2.4.0. It now works again and shows a deprecation warning.
   :bug:`7231`
@@ -37,6 +43,9 @@ Bug fixes
   sort order (``artist`` first), which put tracks of albums with several track
   artists out of order. Tracks are now sorted by disc and then track number.
   :bug:`1497`
+- :doc:`plugins/duplicates`: Raise a ``UserError`` instead of an unhandled
+  ``AttributeError`` when a configured ``tiebreak`` field does not exist.
+  :bug:`6227`
 
 ..
     For plugin developers
