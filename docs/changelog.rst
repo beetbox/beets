@@ -43,7 +43,8 @@ Bug fixes
   ``AttributeError`` when a configured ``tiebreak`` field does not exist.
   :bug:`6227`
 - Fix paths with spaces being split on Windows when opening files with
-  :doc:`plugins/play` or ``beet config -e``. :bug:`7296`
+  :doc:`plugins/play` or ``beet config -e``. If you added extra quotes to your
+  command as a workaround, remove them. :bug:`7296`
 
 ..
     For plugin developers
