@@ -151,3 +151,55 @@ class TestMbCollectionPlugin(PluginMixin, TestHelper):
             " configuration"
         )
         assert expected_message in caplog.text
+
+    def test_mbupdate_keeps_merged_release(self, requests_mock):
+        """Keep releases whose MBID was redirected (merged) on MusicBrainz."""
+        merged_old = "d49a8839-f5f5-467d-a4ce-2d3d7e03908b"
+        merged_new = "1b27bf95-17e9-48c2-82f6-087b7142b4d2"
+        stale_id = "00000000-0000-0000-0000-000000000099"
+        self.lib.add(Album(mb_albumid=merged_old))
+
+        remote_releases = {stale_id}
+        redirects = {merged_old: merged_new}
+
+        def get_releases(request, context):
+            return {"releases": [{"id": r} for r in sorted(remote_releases)]}
+
+        def add_releases(request, context):
+            ids = request.path.rsplit("/", 1)[-1].split("%3b")
+            for mbid in ids:
+                remote_releases.add(redirects.get(mbid.lower(), mbid.lower()))
+            return ""
+
+        def remove_releases(request, context):
+            ids = request.path.rsplit("/", 1)[-1].split("%3b")
+            for mbid in ids:
+                remote_releases.discard(mbid.lower())
+            return ""
+
+        collection_releases = f"/ws/2/collection/{self.COLLECTION_ID}/releases"
+        requests_mock.get(
+            "/ws/2/collection",
+            json={
+                "collections": [
+                    {
+                        "id": self.COLLECTION_ID,
+                        "entity_type": "release",
+                        "release_count": len(remote_releases),
+                    }
+                ]
+            },
+        )
+        requests_mock.get(
+            re.compile(rf".*{collection_releases}\b.*"), json=get_releases
+        )
+        requests_mock.put(
+            re.compile(rf".*{collection_releases}/.*"), text=add_releases
+        )
+        requests_mock.delete(
+            re.compile(rf".*{collection_releases}/.*"), text=remove_releases
+        )
+
+        self.run_command("mbupdate", "--remove")
+
+        assert remote_releases == {merged_new}

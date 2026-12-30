@@ -213,11 +213,11 @@ class MusicBrainzCollectionPlugin(BeetsPlugin):
             self._log.info(
                 "Updating MusicBrainz collection {}...", collection.id
             )
-            collection.add_releases(album_ids)
             if remove_missing:
                 lib_ids = {x.mb_albumid for x in lib.albums()}
                 albums_in_collection = {r["id"] for r in collection.releases}
                 collection.remove_releases(list(albums_in_collection - lib_ids))
+            collection.add_releases(album_ids)
 
             self._log.info("...MusicBrainz collection updated.")
         except BeetsHTTPError as exc:
