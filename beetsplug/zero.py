@@ -46,6 +46,13 @@ FIELD_ALIASES: tuple[frozenset[str], ...] = (
     frozenset({"mb_albumartistid", "mb_albumartistids"}),
 )
 
+COMPOUND_FIELDS: dict[str, frozenset[str]] = {
+    "date": frozenset({"year", "month", "day"}),
+    "original_date": frozenset(
+        {"original_year", "original_month", "original_day"}
+    ),
+}
+
 
 class ZeroPlugin(BeetsPlugin):
     fields_to_progs: dict[str, list[re.Pattern[str]]]
@@ -92,6 +99,9 @@ class ZeroPlugin(BeetsPlugin):
             for alias_group in FIELD_ALIASES:
                 if keep & alias_group:
                     keep.update(alias_group)
+            for compound, components in COMPOUND_FIELDS.items():
+                if compound in keep:
+                    keep.update(components)
             for field in MediaFile.fields():
                 if field not in keep and field not in (
                     "id",

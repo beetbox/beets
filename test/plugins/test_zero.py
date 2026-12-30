@@ -1,5 +1,7 @@
 """Tests for the 'zero' plugin"""
 
+import datetime
+
 from mediafile import MediaFile
 
 from beets.library import Item
@@ -361,3 +363,60 @@ class ZeroPluginTest(IOMixin, PluginTestCase):
         mf = MediaFile(item.filepath)
         assert mf.artist == "Test Artist"
         assert mf.artists == ["Test Artist"]
+
+    def test_keep_fields_date_preserves_full_date(self):
+        item = self.add_item_fixture(year=2016, month=8, day=19)
+        item.write()
+
+        with self.configure_plugin({"fields": None, "keep_fields": ["date"]}):
+            item.write()
+
+        mf = MediaFile(item.filepath)
+        assert mf.date == datetime.date(2016, 8, 19)
+        assert mf.year == 2016
+        assert mf.month == 8
+        assert mf.day == 19
+
+    def test_keep_fields_date_and_year_preserves_full_date(self):
+        item = self.add_item_fixture(year=2016, month=8, day=19)
+        item.write()
+
+        with self.configure_plugin(
+            {"fields": None, "keep_fields": ["date", "year"]}
+        ):
+            item.write()
+
+        mf = MediaFile(item.filepath)
+        assert mf.date == datetime.date(2016, 8, 19)
+        assert mf.year == 2016
+        assert mf.month == 8
+        assert mf.day == 19
+
+    def test_keep_fields_original_date_preserves_full_original_date(self):
+        item = self.add_item_fixture(
+            original_year=2016, original_month=8, original_day=19
+        )
+        item.write()
+
+        with self.configure_plugin(
+            {"fields": None, "keep_fields": ["original_date"]}
+        ):
+            item.write()
+
+        mf = MediaFile(item.filepath)
+        assert mf.original_date == datetime.date(2016, 8, 19)
+        assert mf.original_year == 2016
+        assert mf.original_month == 8
+        assert mf.original_day == 19
+
+    def test_keep_fields_year_does_not_preserve_month_day(self):
+        item = self.add_item_fixture(year=2016, month=8, day=19)
+        item.write()
+
+        with self.configure_plugin({"fields": None, "keep_fields": ["year"]}):
+            item.write()
+
+        mf = MediaFile(item.filepath)
+        assert mf.year == 2016
+        assert mf.month is None
+        assert mf.day is None
