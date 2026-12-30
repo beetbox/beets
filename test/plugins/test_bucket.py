@@ -153,3 +153,10 @@ class BucketPluginTest(BeetsTestCase):
         self.check_span_from_str("1980 00", 1980, 2000)
         self.check_span_from_str("1930 00", 1930, 2000)
         self.check_span_from_str("1930 50", 1930, 1950)
+
+    def test_alpha_empty_string(self):
+        """Empty string returns empty string instead of raising IndexError."""
+        self._setup_config(bucket_alpha=["ABCD", "FGH", "IJKL"])
+        assert self.plugin._tmpl_bucket("") == ""
+        self._setup_config(bucket_alpha=[])
+        assert self.plugin._tmpl_bucket("") == ""

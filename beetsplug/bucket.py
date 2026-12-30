@@ -241,7 +241,7 @@ class BucketPlugin(plugins.BeetsPlugin):
         for i, span in enumerate(self.alpha_spans):
             if span.match(s):
                 return self.config["bucket_alpha"].get()[i]
-        return s[0].upper()
+        return s[0].upper() if s else ""
 
     def _tmpl_bucket(self, text: str, field: str | None = None) -> str:
         if not field and len(text) == 4 and text.isdigit():
