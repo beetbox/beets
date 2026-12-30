@@ -78,7 +78,7 @@ class KodiUpdate(BeetsPlugin):
                 r.raise_for_status()
 
                 json = r.json()
-                if json.get("result") != "OK":
+                if not isinstance(json, dict) or json.get("result") != "OK":
                     self._log.warning(
                         "Kodi update failed: JSON response was {0!r}", json
                     )
