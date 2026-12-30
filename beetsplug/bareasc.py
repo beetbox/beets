@@ -47,8 +47,14 @@ class BareascQuery(StringFieldQuery[str]):
         clause = f"unidecode({self.field})"
         if self.pattern.islower():
             clause = f"lower({clause})"
+        pattern = (
+            unidecode(self.pattern)
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
 
-        return rf"{clause} LIKE ? ESCAPE '\'", [f"%{unidecode(self.pattern)}%"]
+        return rf"{clause} LIKE ? ESCAPE '\'", [f"%{pattern}%"]
 
 
 class BareascPlugin(BeetsPlugin):

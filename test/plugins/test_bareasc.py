@@ -121,3 +121,24 @@ class TestBareascPlugin(IOMixin, PluginTestHelper):
             items = self.lib.items("#zzz")
 
         assert [i.title for i in items] == []
+
+    @pytest.mark.parametrize(
+        "pattern,expected_titles",
+        [
+            pytest.param("100%", ["100% pure"], id="literal-percent"),
+            pytest.param("foo_bar", ["foo_bar"], id="literal-underscore"),
+            pytest.param("a\\b", ["a\\b"], id="literal-backslash"),
+        ],
+    )
+    def test_bareasc_escapes_like_wildcards(self, pattern, expected_titles):
+        self.add_item(title="100% pure")
+        self.add_item(title="1000 pure")
+        self.add_item(title="foo_bar")
+        self.add_item(title="fooxbar")
+        self.add_item(title="a\\b")
+        self.add_item(title="axb")
+
+        with self.configure_plugin({"prefix": "#"}):
+            items = self.lib.items(f"title:#{pattern}")
+
+        assert [item.title for item in items] == expected_titles
