@@ -43,12 +43,17 @@ class M3UFile:
                 exc, "read", (pl_normpath,), traceback.format_exc()
             )
 
+        if not raw_contents:
+            raise EmptyPlaylistError
+
         self.extm3u = raw_contents[0].rstrip() == b"#EXTM3U"
-        for line in raw_contents[1:]:
-            if line.startswith(b"#"):
+        lines = raw_contents[1:] if self.extm3u else raw_contents
+        for line in lines:
+            stripped = line.rstrip()
+            if not stripped or stripped.startswith(b"#"):
                 # Support for specific EXTM3U comments could be added here.
                 continue
-            self.media_list.append(normpath(line.rstrip()))
+            self.media_list.append(normpath(stripped))
         if not self.media_list:
             raise EmptyPlaylistError
 

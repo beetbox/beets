@@ -117,3 +117,30 @@ class TestM3UFile(PathsMixin):
         m3ufile = M3UFile(the_playlist_file)
         m3ufile.load()
         assert not m3ufile.extm3u
+        assert m3ufile.media_list == [
+            bytestring_path("/This/is/a/path/to_a_file.mp3"),
+            bytestring_path("/This/is/another/path/to_a_file.mp3"),
+        ]
+
+    def test_playlist_load_empty_file(self):
+        """Test loading an empty playlist file raises EmptyPlaylistError."""
+        the_playlist_file = self.temp_path / "empty.m3u"
+        the_playlist_file.write_bytes(b"")
+        m3ufile = M3UFile(the_playlist_file)
+        with pytest.raises(EmptyPlaylistError):
+            m3ufile.load()
+
+    def test_playlist_write_and_read_ignores_blank_lines(self):
+        """Test that round-tripping through write()/load() omits blank lines."""
+        the_playlist_file = self.temp_path / "roundtrip.m3u"
+        paths = [
+            bytestring_path("/This/is/a/path/to_a_file.mp3"),
+            bytestring_path("/This/is/another/path/to_a_file.mp3"),
+        ]
+        m3ufile = M3UFile(the_playlist_file)
+        m3ufile.set_contents(paths)
+        m3ufile.write()
+
+        m3ufile_read = M3UFile(the_playlist_file)
+        m3ufile_read.load()
+        assert m3ufile_read.media_list == paths
