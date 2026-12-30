@@ -27,11 +27,14 @@ def bpm(max_strokes: int) -> float:
         if s == "":
             t1 = time.time()
             # Only start measuring at the second stroke
-            if t0:
+            if t0 is not None and t1 > t0:
                 dt.append(t1 - t0)
             t0 = t1
         else:
             break
+
+    if not dt:
+        return 0.0
 
     # Return average BPM
     return sum([1.0 / dti * 60 for dti in dt]) / len(dt)
@@ -73,6 +76,9 @@ class BPMPlugin(BeetsPlugin):
             self.config["max_strokes"].get(int),
         )
         new_bpm = bpm(self.config["max_strokes"].get(int))
+        if new_bpm <= 0:
+            self._log.info("Not enough keystrokes to determine bpm")
+            return
         item["bpm"] = int(new_bpm)
         if write:
             item.try_write()
