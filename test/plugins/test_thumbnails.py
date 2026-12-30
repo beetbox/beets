@@ -170,25 +170,35 @@ class ThumbnailsTest(BeetsTestCase):
         # cannot get art size
         album.art_filepath = b"/path/to/art"
         get_size.return_value = None
+        plugin.config["dolphin"] = True
         plugin.process_album(album)
         get_size.assert_called_once_with(album.art_filepath)
         assert make_cover.call_count == 0
-
-        # dolphin tests
-        plugin.config["dolphin"] = False
-        plugin.process_album(album)
         assert make_dolphin.call_count == 0
 
-        plugin.config["dolphin"] = True
-        plugin.process_album(album)
-        make_dolphin.assert_called_once_with(album.filepath, album.art_filepath)
-
-        # small art
+        # small art without dolphin
         get_size.return_value = 200, 200
+        plugin.config["dolphin"] = False
         plugin.process_album(album)
         make_cover.assert_called_once_with(
             album, album.art_filepath, 128, NORMAL_DIR
         )
+        assert make_dolphin.call_count == 0
+
+        # small art with dolphin runs thumbnail conversion before .directory write
+        manager = Mock()
+        manager.attach_mock(make_cover, "make_cover_thumbnail")
+        manager.attach_mock(make_dolphin, "make_dolphin_cover_thumbnail")
+        plugin.config["dolphin"] = True
+        plugin.process_album(album)
+        assert manager.mock_calls == [
+            call.make_cover_thumbnail(
+                album, album.art_filepath, 128, NORMAL_DIR
+            ),
+            call.make_dolphin_cover_thumbnail(
+                album.filepath, album.art_filepath
+            ),
+        ]
 
         # big art
         make_cover.reset_mock()

@@ -115,9 +115,6 @@ class ThumbnailsPlugin(BeetsPlugin):
             self._log.warning("album {} has no art", album)
             return
 
-        if self.config["dolphin"]:
-            self.make_dolphin_cover_thumbnail(album.filepath, artpath)
-
         size = ArtResizer.shared.get_size(artpath)
         if not size:
             self._log.warning(
@@ -129,6 +126,9 @@ class ThumbnailsPlugin(BeetsPlugin):
         if max(size) >= 256:
             wrote &= self.make_cover_thumbnail(album, artpath, 256, LARGE_DIR)
         wrote &= self.make_cover_thumbnail(album, artpath, 128, NORMAL_DIR)
+
+        if self.config["dolphin"]:
+            self.make_dolphin_cover_thumbnail(album.filepath, artpath)
 
         if wrote:
             self._log.info("wrote thumbnail for {}", album)
