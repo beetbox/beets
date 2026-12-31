@@ -1387,6 +1387,21 @@ class TestAlbumInfo(PytestItemHelper):
         item = self.get_first_item()
         assert item.album == ai.album
 
+    def test_items_sorted_by_disc_and_track(self):
+        items = []
+        for disc, track, artist in [(2, 1, "a"), (1, 2, "b"), (1, 1, "z")]:
+            item = _common.item()
+            item.disc, item.track, item.artist = disc, track, artist
+            self.lib.add(item)
+            items.append(item)
+        album = self.lib.add_album(items)
+
+        assert [(i.disc, i.track) for i in album.items()] == [
+            (1, 1),
+            (1, 2),
+            (2, 1),
+        ]
+
 
 class TestArtDestination(TestHelper):
     @pytest.fixture(autouse=True)

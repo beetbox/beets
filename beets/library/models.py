@@ -394,7 +394,15 @@ class Album(LibModel):
         if self._db is None:
             raise AttributeError(f"{type(self).__name__} has no database")
 
-        return self._db.items(dbcore.MatchQuery("album_id", self.id))
+        return self._db.items(
+            dbcore.MatchQuery("album_id", self.id),
+            sort.MultipleSort(
+                [
+                    sort.FixedFieldSort("disc", case_insensitive=False),
+                    sort.FixedFieldSort("track", case_insensitive=False),
+                ]
+            ),
+        )
 
     def remove(self, delete: bool = False, with_items: bool = True) -> None:
         """Remove this album and all its associated items from the
