@@ -45,6 +45,8 @@ Bug fixes
 - Fix paths with spaces being split on Windows when opening files with
   :doc:`plugins/play` or ``beet config -e``. If you added extra quotes to your
   command as a workaround, remove them. :bug:`7296`
+- :ref:`import-cmd`: Show the credited artist in match previews and candidate
+  lists when ``artist_credit`` is enabled. :bug:`5010`
 
 ..
     For plugin developers
