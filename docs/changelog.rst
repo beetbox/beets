@@ -16,6 +16,9 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
+  between auto (following the OS preference), light and dark, and remembers the
+  choice in the browser.
 
 Bug fixes
 ~~~~~~~~~
@@ -36,6 +39,12 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :doc:`plugins/duplicates`: Raise a ``UserError`` instead of an unhandled
+  ``AttributeError`` when a configured ``tiebreak`` field does not exist.
+  :bug:`6227`
+- Fix paths with spaces being split on Windows when opening files with
+  :doc:`plugins/play` or ``beet config -e``. If you added extra quotes to your
+  command as a workaround, remove them. :bug:`7296`
 - :ref:`import-cmd`: Show the credited artist in match previews and candidate
   lists when ``artist_credit`` is enabled. :bug:`5010`
 
