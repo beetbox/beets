@@ -800,13 +800,29 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo [2001]/the title", i1)
 
     @pytest.mark.parametrize("singleton_first", [True, False])
-    def test_unique_path_replacements(self, items, singleton_first):
+    @pytest.mark.parametrize(
+        "title1, title2, title3",
+        [
+            pytest.param(
+                "AC/DC", "AC/DC", "AC_DC", id="test_unique_path_replacements"
+            ),
+            pytest.param(".", "?", "_", id="test_special_character_titles"),
+        ],
+    )
+    def test_unique_path_replacements(
+        self, items, singleton_first, title1, title2, title3
+    ):
         i1, i2 = items
-        for track in items:
-            album = self.lib.get_album(track)
-            album.album = "AC/DC"
-            album.store()
-        i3 = item(album="AC_DC", year=2003)
+
+        album1 = self.lib.get_album(i1)
+        album1.album = title1
+        album1.store()
+
+        album2 = self.lib.get_album(i2)
+        album2.album = title2
+        album2.store()
+
+        i3 = item(album=title3, year=2003)
         self.lib.add_album([i3])
 
         expected = [
@@ -816,23 +832,6 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         ]
         for path, track in expected if singleton_first else reversed(expected):
             self._assert_dest(path, track)
-
-    def test_special_character_titles(self, items):
-        i1, i2 = items
-
-        album1 = self.lib.get_album(i1)
-        album2 = self.lib.get_album(i2)
-        album1.album = "."
-        album2.album = "?"
-        album1.store()
-        album2.store()
-
-        i3 = item(album="_", year=2003)
-        self.lib.add_album([i3])
-
-        self._assert_dest(b"/base/foo [2001]/the title", i1)
-        self._assert_dest(b"/base/foo [2002]/the title", i2)
-        self._assert_dest(b"/base/foo [2003]/the title", i3)
 
     def test_null_album(self, items):
         i1, _i2 = items
@@ -974,36 +973,42 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo/the title", i1)
 
     @pytest.mark.parametrize("singleton_first", [True, False])
-    def test_unique_path_replacements(self, items, singleton_first):
+    @pytest.mark.parametrize(
+        "title1, title2, title3, merged_title",
+        [
+            pytest.param(
+                "AC/DC",
+                "AC/DC",
+                "AC_DC",
+                "AC_DC",
+                id="test_unique_path_replacements",
+            ),
+            pytest.param(
+                ".", "?", "_", "_", id="test_special_character_titles"
+            ),
+        ],
+    )
+    def test_unique_path_replacements(
+        self, items, singleton_first, title1, title2, title3, merged_title
+    ):
         i1, i2 = items
-        for track in items:
-            track.title = "AC/DC"
-            track.store()
-        i3 = item(title="AC_DC", year=2003)
+
+        i1.title = title1
+        i1.store()
+
+        i2.title = title2
+        i2.store()
+
+        i3 = item(title=title3, year=2003)
         self.lib.add(i3)
 
         expected = [
-            (b"/base/foo/AC_DC [2003]", i3),
-            (b"/base/foo/AC_DC [2001]", i1),
-            (b"/base/foo/AC_DC [2002]", i2),
+            (f"/base/foo/{merged_title} [2003]".encode("utf-8"), i3),
+            (f"/base/foo/{merged_title} [2001]".encode("utf-8"), i1),
+            (f"/base/foo/{merged_title} [2002]".encode("utf-8"), i2),
         ]
         for path, track in expected if singleton_first else reversed(expected):
             self._assert_dest(path, track)
-
-    def test_special_character_titles(self, items):
-        i1, i2 = items
-
-        i1.title = "."
-        i2.title = "?"
-        i1.store()
-        i2.store()
-
-        i3 = item(title=".", year=2003)
-        self.lib.add(i3)
-
-        self._assert_dest(b"/base/foo/_ [2001]", i1)
-        self._assert_dest(b"/base/foo/_ [2002]", i2)
-        self._assert_dest(b"/base/foo/_ [2003]", i3)
 
     def test_title_normalization(self, items):
         i1, i2 = items
