@@ -29,7 +29,8 @@ New features
   :doc:`plugins/metasync`, :doc:`plugins/missing`, :doc:`plugins/parentwork`,
   :doc:`plugins/scrub`, :doc:`plugins/spotify`, :doc:`plugins/thumbnails`,
   :doc:`plugins/titlecase` and :doc:`plugins/zero`. Output and log messages are
-  printed above the bar. :bug:`5711`
+  printed above the bar. You can disable this feature using the
+  :ref:`ui-progress-bars` configuration option. :bug:`5711`
 
 Bug fixes
 ~~~~~~~~~

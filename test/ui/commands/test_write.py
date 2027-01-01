@@ -70,3 +70,15 @@ class WriteTest(IOMixin, BeetsTestCase):
         assert bar_lines
         assert not any(old_title in line for line in bar_lines)
         assert f"  title: {old_title} -> new title" in lines
+
+    def test_progress_bar_disabled_in_config(self):
+        """The bar stays hidden in an interactive terminal when turned off."""
+        self.add_item_fixture()
+        self.config["ui"]["progress-bars"] = False
+
+        with pytest.MonkeyPatch.context() as mp:
+            for stream in (sys.stdout, sys.stderr):
+                mp.setattr(stream, "isatty", lambda: True, raising=False)
+            output = self.write_cmd()
+
+        assert "Writing items..." not in output

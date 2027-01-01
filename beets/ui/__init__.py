@@ -1074,12 +1074,15 @@ def _bootstrap_logging() -> None:
 
 def track(objs: Sequence[T], description: str) -> Iterable[T]:
     """Iterate over objects while showing a progress bar in interactive terminals."""
+    enable_progress_bars = config["ui"]["progress-bars"].get(bool)
     return progress.track(
         objs,
         description,
         total=len(objs),
         console=console,
-        disable=not (sys.stdout.isatty() and sys.stderr.isatty()),
+        disable=not (
+            enable_progress_bars and sys.stdout.isatty() and sys.stderr.isatty()
+        ),
         transient=True,
     )
 
