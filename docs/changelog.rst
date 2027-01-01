@@ -45,6 +45,9 @@ Bug fixes
 - Fix paths with spaces being split on Windows when opening files with
   :doc:`plugins/play` or ``beet config -e``. If you added extra quotes to your
   command as a workaround, remove them. :bug:`7296`
+- :ref:`aunique` (``%aunique{}``) and :ref:`sunique` (``%sunique{}``): Take path
+  replacements into account; i.e. two albums named ``/`` and ``_`` by the same
+  artist will be disambiguated. :bug:`6462`
 
 ..
     For plugin developers
