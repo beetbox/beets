@@ -109,7 +109,7 @@ class SubsonicClient(RequestHandler):
 
         status = response.get("status")
         if status == "failed":
-            error = response.get("error", {})
+            error = _object(response, "error")
             raise SubsonicError(error.get("message", "unknown Subsonic error"))
         if status != "ok":
             raise SubsonicError("Subsonic server returned an invalid response")

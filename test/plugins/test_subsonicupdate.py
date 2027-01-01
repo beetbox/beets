@@ -265,6 +265,21 @@ class TestSubsonicUpdate(PluginTestHelper):
 
         assert message in caplog.text
 
+    @pytest.mark.parametrize("error", [None, "oops"])
+    def test_start_scan_handles_malformed_error(
+        self,
+        subsonic: SubsonicUpdate,
+        requests_mock: Mocker,
+        caplog: pytest.LogCaptureFixture,
+        error,
+    ):
+        body = {"subsonic-response": {"status": "failed", "error": error}}
+        requests_mock.get(START_SCAN_URL, json=body)
+
+        subsonic.start_scan(self.lib)
+
+        assert "Subsonic scan failed" in caplog.text
+
     def test_cli_command_starts_scan(self, requests_mock: Mocker):
         """The `subsonicupdate` command triggers a scan."""
         requests_mock.get(START_SCAN_URL, text=SUCCESS_BODY)
