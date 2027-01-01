@@ -11,7 +11,7 @@ import scipy.stats
 
 from beets import ui, util
 from beets.plugins import BeetsPlugin
-from beets.ui import Subcommand, should_write
+from beets.ui import Subcommand, should_write, track
 from beets.util.deprecation import deprecate_for_user
 
 if TYPE_CHECKING:
@@ -199,7 +199,8 @@ class AutoBPMPlugin(BeetsPlugin):
     ) -> None:
         self.config.set_args(vars(opts), dots=True)
         self.calculate_bpm(
-            list(lib.items(args, limit=opts.limit)), write=should_write()
+            track(lib.items(args, limit=opts.limit), "Calculating BPM..."),
+            write=should_write(),
         )
 
     def imported(self, _, task: ImportTask) -> None:

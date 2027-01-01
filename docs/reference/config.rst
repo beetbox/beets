@@ -597,6 +597,38 @@ by two characters in the terminal:
                 match_tracklist: 5
             layout: column
 
+.. _ui-progress-bars:
+
+progress-bars
+~~~~~~~~~~~~~
+
+Controls whether progress bars are shown during long-running operations.
+Defaults to ``yes``. They are never shown when the output is piped or
+redirected.
+
+.. code-block:: yaml
+
+    ui:
+        progress-bars: yes
+
+Progress bars do not use the :ref:`colors` option. To change their colors, add a
+``[styles]`` section to the ``config.ini`` file in the ``rich`` directory within
+your user configuration directory, for example ``~/.config/rich/config.ini`` on
+Linux:
+
+.. code-block:: ini
+
+    [styles]
+    bar.complete = green
+    bar.finished = bold green
+    progress.percentage = cyan
+    progress.remaining = yellow
+
+See the `Rich documentation`_ for the supported style syntax. Note that other
+applications may read this file, too.
+
+.. _rich documentation: https://rich.readthedocs.io/en/stable/style.html
+
 Importer Options
 ----------------
 
