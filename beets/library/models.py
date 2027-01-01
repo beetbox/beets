@@ -137,6 +137,8 @@ class LibModel(dbcore.Model["Library"]):
     def fixup_query_params(
         cls, field: str, pattern: str, query_cls: FieldQueryType
     ) -> tuple[str, str, bool]:
+        """Makes various changes to a query before it gets sent off
+        to the database."""
         field = maybe_replace_legacy_field(field, cls is Album)
 
         fast = field in cls.all_db_fields
@@ -163,12 +165,14 @@ class LibModel(dbcore.Model["Library"]):
     def field_query(
         cls, field: str, pattern: str, query_cls: FieldQueryType
     ) -> FieldQuery:
+        """Get a `FieldQuery` for the given field on this model."""
         return query_cls(*cls.fixup_query_params(field, pattern, query_cls))
 
     @classmethod
     def path_replace_query(
         cls, field: str, pattern: str, replacements: util.Replacements
     ) -> FieldQuery:
+        """Get a `PathReplaceQuery` for the given field on this model."""
         field, pattern, fast = cls.fixup_query_params(
             field, pattern, dbcore.query.PathReplaceQuery
         )
@@ -199,7 +203,7 @@ class LibModel(dbcore.Model["Library"]):
         return dbcore.AndQuery(
             [
                 self.path_replace_query(f, self.get(f), replacements)
-                if isinstance(self.get(f), str) and replacements
+                if isinstance(self.get(f), str) and replacements is not None
                 else self.field_query(f, self.get(f), dbcore.MatchQuery)
                 for f in fields
             ]
