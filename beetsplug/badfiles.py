@@ -13,7 +13,7 @@ from subprocess import (
     check_output,
     list2cmdline,
 )
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Literal, NamedTuple, Protocol
 
 import confuse
 
@@ -30,6 +30,14 @@ if TYPE_CHECKING:
     from beets.library import Item, Library
 
 ImportAction = Literal["abort", "skip", "continue"]
+Severity = Literal["error", "warning"]
+
+
+class CheckResult(NamedTuple):
+    """Outcome of checking one file; ``severity`` is None if nothing failed."""
+
+    severity: Severity | None
+    lines: list[str]
 
 
 class BadCLIOpts(Protocol):
@@ -128,7 +136,7 @@ class BadFiles(BeetsPlugin):
 
         return None
 
-    def check_item(self, item: Item) -> list[str]:
+    def check_item(self, item: Item) -> CheckResult:
         # First, check whether the path exists. If not, the user
         # should probably run `beet update` to cleanup your library.
         dpath = displayable_path(item.path)
@@ -141,7 +149,7 @@ class BadFiles(BeetsPlugin):
         checker = self.get_checker(ext)
         if not checker:
             self._log.error("no checker specified in the config for {}", ext)
-            return []
+            return CheckResult(None, [])
         path = str(item.filepath)
         try:
             status, errors, output = checker(path)
@@ -153,11 +161,13 @@ class BadFiles(BeetsPlugin):
                 )
             else:
                 self._log.error("error invoking {0.checker}: {0.msg}", e)
-            return []
+            return CheckResult(None, [])
 
+        severity: Severity | None = None
         error_lines = []
 
         if status > 0:
+            severity = "error"
             error_lines.append(
                 f"{colorize('text_error', dpath)}: checker exited with status {status}"
             )
@@ -165,6 +175,7 @@ class BadFiles(BeetsPlugin):
                 error_lines.append(f"  {line}")
 
         elif errors > 0:
+            severity = "warning"
             error_lines.append(
                 f"{colorize('text_warning', dpath)}: checker found"
                 f" {errors} errors or warnings"
@@ -174,7 +185,7 @@ class BadFiles(BeetsPlugin):
         elif self.verbose:
             error_lines.append(f"{colorize('text_success', dpath)}: ok")
 
-        return error_lines
+        return CheckResult(severity, error_lines)
 
     def on_import_task_start(
         self, task: ImportTask, session: ImportSession
@@ -185,15 +196,15 @@ class BadFiles(BeetsPlugin):
         checks_failed = []
 
         for item in task.items:
-            error_lines = self.check_item(item)
-            if error_lines:
-                checks_failed.append(error_lines)
+            result = self.check_item(item)
+            if result.severity:
+                checks_failed.append(result)
 
         if checks_failed:
             task._badfiles_checks_failed = checks_failed  # type: ignore[attr-defined]
 
     def handle_import_action(
-        self, action: ImportAction, failure_type: Literal["error", "warning"]
+        self, action: ImportAction, failure_type: Severity
     ) -> importer.Action | None:
         action_name_by_action = {
             "abort": "Aborting",
@@ -226,28 +237,17 @@ class BadFiles(BeetsPlugin):
                 f"{colorize('text_warning', 'BAD')} one or more files failed checks:"
             )
 
-            found_warning = False
-            found_error = False
-            for error in task._badfiles_checks_failed:
-                for error_line in error:
-                    if (
-                        "checker found 0 errors or warnings"
-                        in error_line.lower()
-                    ):
-                        continue
-
-                    if "warning" in error_line.lower():
-                        found_warning = True
-                    if "error" in error_line.lower():
-                        found_error = True
-
+            severities = set()
+            for result in task._badfiles_checks_failed:
+                severities.add(result.severity)
+                for error_line in result.lines:
                     ui.print_(error_line)
 
             # Check for and handle automatic actions.
             # Errors always take precedence over warnings.
-            if found_error and error_action != "ask":
+            if "error" in severities and error_action != "ask":
                 return self.handle_import_action(error_action, "error")
-            if found_warning and warning_action != "ask":
+            if "warning" in severities and warning_action != "ask":
                 return self.handle_import_action(warning_action, "warning")
 
             # Defer the quiet check to after automatic import action options are handled
@@ -274,7 +274,7 @@ class BadFiles(BeetsPlugin):
         self.verbose = opts.verbose
 
         def check_and_print(item: Item) -> None:
-            for error_line in self.check_item(item):
+            for error_line in self.check_item(item).lines:
                 ui.print_(error_line)
 
         par_map(check_and_print, items)
