@@ -508,6 +508,29 @@ class TestSetFavorite(IOMixin, PluginTestHelper):
         assert requests_mock.call_count == expected_calls
         assert message in caplog.text
 
+    def test_checks_all_result_pages_before_matching(
+        self, requests_mock: Mocker, caplog: pytest.LogCaptureFixture
+    ):
+        item = self.add_item(artist="Artist", album="Album", title="Song")
+        songs = [
+            SONG,
+            *({"id": f"other-{i}", "title": "Other"} for i in range(499)),
+            {**SONG, "id": "song-2"},
+        ]
+
+        def search(request, _):
+            params = _params(request.url)
+            offset = int(params.get("songOffset", ["0"])[0])
+            return _songs(*songs[offset : offset + int(params["songCount"][0])])
+
+        requests_mock.get(SEARCH_URL, json=search)
+
+        with caplog.at_level("WARNING"):
+            self.run_command("subsonic-set-favorite", "-y", f"id:{item.id}")
+
+        assert "Skipping ambiguous match" in caplog.text
+        assert not self.starred
+
     def test_does_not_match_unrelated_song_for_non_latin_metadata(
         self, requests_mock: Mocker, caplog: pytest.LogCaptureFixture
     ):

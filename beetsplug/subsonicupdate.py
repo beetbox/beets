@@ -36,8 +36,6 @@ if TYPE_CHECKING:
 
 __author__ = "https://github.com/maffo999"
 
-SEARCH_COUNT = 25
-
 
 def _search_text(value: Any) -> str:
     text = unidecode(str(value or "")).casefold()
@@ -242,7 +240,7 @@ class SubsonicUpdate(BeetsPlugin):
 
         songs_by_id = {}
         for query in queries:
-            for song in client.search_songs(query, SEARCH_COUNT):
+            for song in client.search_songs(query):
                 songs_by_id[str(song["id"])] = song
             matches = self._best_matches(item, songs_by_id.values())
             if len(matches) == 1:

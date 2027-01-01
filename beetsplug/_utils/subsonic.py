@@ -25,6 +25,8 @@ if TYPE_CHECKING:
 # 8 KB limit of servers and reverse proxies.
 STAR_CHUNK_SIZE = 100
 
+SEARCH_PAGE_SIZE = 500
+
 # Query parameters carrying the password, or the token and salt derived from it
 SECRET_PARAM_PAT = re.compile(r"([?&][pts]=)[^&\s]+")
 
@@ -120,18 +122,24 @@ class SubsonicClient(RequestHandler):
         response = self._request("startScan", {})
         return _object(response, "scanStatus").get("count", 0)
 
-    def search_songs(self, query: str, count: int) -> list[JSONDict]:
-        """Find songs using the tag-based search."""
-        response = self._request(
-            "search3",
-            {
-                "query": query,
-                "artistCount": 0,
-                "albumCount": 0,
-                "songCount": count,
-            },
-        )
-        return _as_list(_object(response, "searchResult3").get("song"))
+    def search_songs(self, query: str) -> list[JSONDict]:
+        """Find all songs matching the query using the tag-based search."""
+        songs: list[JSONDict] = []
+        while True:
+            response = self._request(
+                "search3",
+                {
+                    "query": query,
+                    "artistCount": 0,
+                    "albumCount": 0,
+                    "songCount": SEARCH_PAGE_SIZE,
+                    "songOffset": len(songs),
+                },
+            )
+            page = _as_list(_object(response, "searchResult3").get("song"))
+            songs.extend(page)
+            if len(page) < SEARCH_PAGE_SIZE:
+                return songs
 
     def starred_song_ids(self) -> set[str]:
         """Return IDs of songs the authenticated user has already starred."""
