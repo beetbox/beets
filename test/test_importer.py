@@ -2111,6 +2111,30 @@ class TestResumeImport(ImportHelper):
         assert self.lib.albums("album:'Album 2'").get() is not None
 
     @patch("beets.plugins.send")
+    def test_resume_group_albums(self, plugins_send):
+        self.prepare_albums_for_import(2)
+        self.importer = self.setup_importer(
+            autotag=False,
+            resume=True,
+            group_albums=True,
+            duplicate_action="keep",
+        )
+
+        # Abort in the second directory, after the first one is finished
+        def raise_exception(event, **kwargs):
+            if event == "album_imported" and "2" in kwargs["album"].album:
+                raise importer.ImportAbortError
+
+        plugins_send.side_effect = raise_exception
+        self.importer.run()
+
+        plugins_send.side_effect = None
+        plugins_send.return_value = []
+        self.importer.run()
+
+        assert len(self.lib.albums("album:'Album 1'")) == 1
+
+    @patch("beets.plugins.send")
     def test_resume_singleton(self, plugins_send):
         self.prepare_album_for_import(2)
         self.importer = self.setup_singleton_importer(
@@ -2158,6 +2182,92 @@ class TestIncrementalImport(AsIsImporterMixin, ImportHelper):
 
         importer.run()
         assert len(self.lib.items()) == 2
+
+    def import_incrementally(self, *choices, **kwargs):
+        """Import in a new session, as running `beet import` again would."""
+        session = self.setup_importer(
+            **{"incremental": True, "duplicate_action": "keep", **kwargs}
+        )
+        session.default_choice = importer.Action.ASIS
+        for choice in choices:
+            session.add_choice(choice)
+        session.run()
+
+    def prepare_mixed_directory(self):
+        """Put tracks from two different albums in the same directory."""
+        self.prepare_album_for_import(2)
+        self.import_media[-1].album = "Other Album"
+        self.import_media[-1].save()
+
+    @pytest.mark.parametrize("skip_later", [False, True])
+    @pytest.mark.parametrize("autotag", [False, True])
+    def test_incremental_group_albums(self, autotag, skip_later):
+        self.prepare_mixed_directory()
+
+        for _ in range(2):
+            self.import_incrementally(
+                autotag=autotag,
+                group_albums=True,
+                incremental_skip_later=skip_later,
+            )
+
+        assert len(self.lib.items()) == 2
+
+    @pytest.mark.parametrize(
+        "choice", [importer.Action.ALBUMS, importer.Action.TRACKS]
+    )
+    def test_incremental_split_directory_choice(self, choice):
+        self.prepare_mixed_directory()
+
+        self.import_incrementally(choice)
+        self.import_incrementally()
+
+        assert len(self.lib.items()) == 2
+
+    @pytest.mark.parametrize(
+        "choices",
+        [
+            [importer.Action.SKIP],
+            [importer.Action.TRACKS, importer.Action.SKIP],
+        ],
+        ids=["album", "track"],
+    )
+    @pytest.mark.parametrize(
+        "skip_later, expected_titles",
+        [(False, ["Tag Track 1"]), (True, ["Tag Track 1", "Tag Track 2"])],
+    )
+    def test_incremental_group_albums_skip(
+        self, choices, skip_later, expected_titles
+    ):
+        """Skipped music is only offered again with skip_later enabled."""
+        self.prepare_mixed_directory()
+        kwargs = {"group_albums": True, "incremental_skip_later": skip_later}
+
+        # Albums are sorted by name: the choices are for "Other Album"
+        self.import_incrementally(*choices, **kwargs)
+        self.import_incrementally(**kwargs)
+
+        assert sorted(i.title for i in self.lib.items()) == expected_titles
+
+    def test_incremental_group_albums_skip_merged(self):
+        """An album skipped after merging duplicates is offered again."""
+        kwargs = {"group_albums": True, "incremental_skip_later": True}
+        old_path = self.temp_path / "old"
+        self.prepare_album_for_import(1, album_path=old_path)
+        self.import_media[-1].title = "Old Track"
+        self.import_media[-1].save()
+        self.import_incrementally(import_dir=old_path)
+
+        self.import_incrementally(
+            importer.Action.ASIS,
+            importer.Action.SKIP,
+            duplicate_action="merge",
+            **kwargs,
+        )
+        self.import_incrementally(**kwargs)
+
+        titles = sorted(i.title for i in self.lib.items())
+        assert titles == ["Old Track", "Tag Track 1"]
 
     def test_invalid_state_file(self):
         self.config["statefile"].as_path().write_bytes(b"000")
