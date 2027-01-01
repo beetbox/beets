@@ -166,15 +166,13 @@ class LibModel(dbcore.Model["Library"]):
         return query_cls(*cls.fixup_query_params(field, pattern, query_cls))
 
     @classmethod
-    def regexp_replace_query(
+    def path_replace_query(
         cls, field: str, pattern: str, replacements: util.Replacements
     ) -> FieldQuery:
         field, pattern, fast = cls.fixup_query_params(
-            field, pattern, dbcore.query.RegexpReplaceQuery
+            field, pattern, dbcore.query.PathReplaceQuery
         )
-        return dbcore.query.RegexpReplaceQuery(
-            field, pattern, replacements, fast
-        )
+        return dbcore.query.PathReplaceQuery(field, pattern, replacements, fast)
 
     @classmethod
     def any_field_query(
@@ -200,7 +198,7 @@ class LibModel(dbcore.Model["Library"]):
 
         return dbcore.AndQuery(
             [
-                self.regexp_replace_query(f, self.get(f), replacements)
+                self.path_replace_query(f, self.get(f), replacements)
                 if isinstance(self.get(f), str) and replacements
                 else self.field_query(f, self.get(f), dbcore.MatchQuery)
                 for f in fields
@@ -1636,15 +1634,11 @@ class DefaultTemplateFunctions:
 
         def normalized_field(item: LibModel, field: str) -> str:
             value = item.formatted(for_path=True).get(field)
-            if beets.config["asciify_paths"]:
-                value = util.asciify_path(value)
-            return util.sanitize_path(value, lib.replacements)
+            return util.normalize_value_for_path(value, lib.replacements)
 
         # Every member of a collision group reaches the same conclusion about
         # which disambiguator to use, so compute it once per group.
         key_values = tuple(normalized_field(db_item, key) for key in keys_list)
-        # Raw duplicate queries must stay separate even when paths normalize
-        # to the same value. Track queries share the entire album scope.
         query_identity = (
             db_item.duplicates_query(keys_list, lib.replacements)
             if query is None

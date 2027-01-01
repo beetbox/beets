@@ -35,6 +35,7 @@ from typing_extensions import TypeVar  # default value support
 from unidecode import unidecode
 
 import beets
+import beets.util
 from beets.util.functemplate import get_template
 
 from ..util import cached_classproperty
@@ -1239,10 +1240,21 @@ class Database:
                 value = value.decode()
             return re.search(pattern, str(value)) is not None
 
-        def regexp_replace(
-            value: AnyStr, pattern: AnyStr, replacement: AnyStr
-        ) -> AnyStr:
-            return re.sub(pattern, replacement, value)
+        def path_replace(value: AnyStr, *args) -> AnyStr | None:
+            if value is None or len(args) % 3 != 0:
+                return None
+
+            replacements = [
+                (re.compile(args[i], args[i + 1]), args[i + 2])
+                for i in range(0, len(args), 3)
+            ]
+
+            if isinstance(value, bytes):
+                return beets.util.normalize_value_for_path(
+                    value.decode("utf-8"), replacements
+                ).encode("utf-8")
+
+            return beets.util.normalize_value_for_path(value, replacements)
 
         def bytelower(bytestring: AnyStr | None) -> AnyStr | None:
             """A custom ``bytelower`` sqlite function so we can compare
@@ -1276,7 +1288,7 @@ class Database:
         create_function("regexp", 2, regexp)
         create_function("unidecode", 1, unidecode_null)
         create_function("bytelower", 1, bytelower)
-        create_function("regexp_replace", 3, regexp_replace)
+        create_function("path_replace", -1, path_replace)
 
     def _close(self) -> None:
         """Close the all connections to the underlying SQLite database

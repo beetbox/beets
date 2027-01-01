@@ -401,9 +401,11 @@ class RegexpQuery(StringFieldQuery[Pattern[str]]):
         return pattern.search(cls._normalize(value)) is not None
 
 
-class RegexpReplaceQuery(StringFieldQuery[tuple[str, Replacements]]):
-    """A query that matches for an exact equal after a set of regular
-    expression replacements has been applied.
+class PathReplaceQuery(StringFieldQuery[tuple[str, Replacements]]):
+    """A query that matches for an exact equal after a set of path
+    replacements has been applied.
+
+    WARNING: This relies on global state for asciify_paths!
     """
 
     def __init__(
@@ -417,26 +419,21 @@ class RegexpReplaceQuery(StringFieldQuery[tuple[str, Replacements]]):
         super().__init__(field_name, (query, tuple(replacements)), fast)
 
     def col_clause(self) -> tuple[str, Sequence[SQLiteType]]:
-        # I wanted to do [*[p[0].pattern, p[1]] for p in self.pattern],
-        # but it turns out python doesn't support that.  :(
         clause = self.field
-        values = []
+        values: list[SQLiteType] = []
 
         for p in self.pattern[1]:
-            values.extend([p[0].pattern, p[1]])
-            clause = f"regexp_replace({clause}, ?, ?)"
+            values.extend([str(p[0].pattern), int(p[0].flags), str(p[1])])
+            clause = f"{clause}, ?, ?, ?"
 
-        values.append(self.pattern[0])
-        clause = f" {clause} = ?"
+        values.append(str(self.pattern[0]))
+        clause = f" path_replace({clause}) = ?"
 
         return clause, values
 
     @staticmethod
     def _apply(replacements: Replacements, value: str) -> str:
-        value = unicodedata.normalize("NFC", value)
-        for pattern, repl in replacements:
-            value = pattern.sub(repl, value)
-        return value
+        return util.normalize_value_for_path(value, replacements)
 
     @classmethod
     def string_match(
