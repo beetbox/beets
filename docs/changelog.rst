@@ -45,6 +45,9 @@ Bug fixes
 - Fix paths with spaces being split on Windows when opening files with
   :doc:`plugins/play` or ``beet config -e``. If you added extra quotes to your
   command as a workaround, remove them. :bug:`7296`
+- :doc:`plugins/badfiles`: Apply ``import_action_on_warning`` to files that only
+  have warnings. They were handled as errors, so ``import_action_on_error`` was
+  used instead.
 
 ..
     For plugin developers
