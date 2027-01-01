@@ -817,6 +817,47 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         for path, track in expected if singleton_first else reversed(expected):
             self._assert_dest(path, track)
 
+    def test_special_character_titles(self, items):
+        i1, i2 = items
+
+        album1 = self.lib.get_album(i1)
+        album2 = self.lib.get_album(i2)
+        album1.album = "."
+        album2.album = "?"
+        album1.store()
+        album2.store()
+
+        i3 = item(album="_", year=2003)
+        self.lib.add_album([i3])
+
+        self._assert_dest(b"/base/foo [2001]/the title", i1)
+        self._assert_dest(b"/base/foo [2002]/the title", i2)
+        self._assert_dest(b"/base/foo [2003]/the title", i3)
+
+    def test_null_album(self, items):
+        i1, _i2 = items
+
+        album1 = self.lib.get_album(i1)
+        album1.album = None
+        album1.store()
+
+        self._assert_dest(b"/base/foo/the title", i1)
+
+    def test_title_normalization(self, items):
+        i1, i2 = items
+
+        album1 = self.lib.get_album(i1)
+        album2 = self.lib.get_album(i2)
+        # NFC
+        album1.album = "Ayase F\u016bka"
+        # NFD
+        album2.album = "Ayase F\u0075\u0304ka"
+        album1.store()
+        album2.store()
+
+        self._assert_dest(b"/base/foo [2001]/the title", i1)
+        self._assert_dest(b"/base/foo [2002]/the title", i2)
+
     @pytest.mark.parametrize("inherit", [True, False])
     def test_store_invalidates_uniqueness(self, items, inherit):
         i1, i2 = items
@@ -948,6 +989,35 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         ]
         for path, track in expected if singleton_first else reversed(expected):
             self._assert_dest(path, track)
+
+    def test_special_character_titles(self, items):
+        i1, i2 = items
+
+        i1.title = "."
+        i2.title = "?"
+        i1.store()
+        i2.store()
+
+        i3 = item(title=".", year=2003)
+        self.lib.add(i3)
+
+        self._assert_dest(b"/base/foo/_ [2001]", i1)
+        self._assert_dest(b"/base/foo/_ [2002]", i2)
+        self._assert_dest(b"/base/foo/_ [2003]", i3)
+
+    def test_title_normalization(self, items):
+        i1, i2 = items
+
+        # NFC
+        i1.title = "Ayase F\u016bka"
+        i1.store()
+        # NFD
+        i2.title = "Ayase F\u0075\u0304ka"
+        i2.store()
+
+        # Titles preserve their original normalization on disk.
+        self._assert_dest(b"/base/foo/Ayase F\xc5\xabka [2001]", i1)
+        self._assert_dest(b"/base/foo/Ayase Fu\xcc\x84ka [2002]", i2)
 
     def test_unique_separates_identically_formatted_query_values(
         self, items, config
