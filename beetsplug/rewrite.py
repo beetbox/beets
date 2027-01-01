@@ -30,7 +30,7 @@ def rewrite_value(value: Any, pat: re.Pattern[str], repl: str) -> Any:
 
 @rewrite_value.register
 def _(value: str, pat: re.Pattern[str], repl: str) -> str:
-    if pat.match(value.lower()):
+    if pat.match(value):
         return repl
     return value
 
@@ -81,7 +81,7 @@ class RewritePlugin(BeetsPlugin):
             if fieldname not in library.Item._fields:
                 raise UserError(f"invalid field name ({fieldname}) in rewriter")
             self._log.debug("adding template field {}", key)
-            compiled_pattern = re.compile(pattern.lower())
+            compiled_pattern = re.compile(pattern, re.IGNORECASE)
             rules[fieldname].append((compiled_pattern, value))
             if fieldname == "artist":
                 # Special case for the artist field: apply the same
