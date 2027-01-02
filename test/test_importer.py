@@ -2269,6 +2269,29 @@ class TestIncrementalImport(AsIsImporterMixin, ImportHelper):
         titles = sorted(i.title for i in self.lib.items())
         assert titles == ["Old Track", "Tag Track 1"]
 
+    def test_incremental_group_albums_new_album(self):
+        """An album added to an already imported directory is imported."""
+        self.prepare_mixed_directory()
+        self.import_incrementally(group_albums=True)
+
+        self.prepare_track_for_import(3, self.import_path / "album")
+        self.import_media[-1].album = "New Album"
+        self.import_media[-1].save()
+        self.import_incrementally(group_albums=True)
+
+        titles = sorted(i.title for i in self.lib.items())
+        assert titles == ["Tag Track 1", "Tag Track 2", "Tag Track 3"]
+
+    def test_incremental_split_imported_directory(self):
+        """A directory is recorded even if all its albums were imported."""
+        self.prepare_mixed_directory()
+        self.import_incrementally(group_albums=True)
+
+        self.import_incrementally(importer.Action.ALBUMS, group_albums=False)
+        self.import_incrementally(group_albums=False)
+
+        assert len(self.lib.items()) == 2
+
     def test_invalid_state_file(self):
         self.config["statefile"].as_path().write_bytes(b"000")
         self.run_asis_importer(incremental=True)

@@ -190,7 +190,10 @@ def group_albums(session: ImportSession) -> StageCoro:
             group_task.is_grouped = True
             tasks += group_task.handle_created(session)
         task.subtasks = tasks
-        sentinel = SentinelImportTask(task.toppath, task.paths, tasks)
+        # Only record the directory when it was split at the prompt: with the
+        # `group_albums` option, albums added to it later must be imported.
+        split_task = task if task.choice_flag is Action.ALBUMS else None
+        sentinel = SentinelImportTask(task.toppath, task.paths, split_task)
 
         out = pipeline.multiple([*tasks, sentinel])
 
@@ -269,7 +272,7 @@ def user_query(session: ImportSession, task: ImportTask) -> StageReturn:
                 created = item_task.handle_created(session)
                 tasks += created
                 yield from created
-            yield SentinelImportTask(task.toppath, task.paths, tasks)
+            yield SentinelImportTask(task.toppath, task.paths, task)
 
         return _extend_pipeline(
             emitter(task), lookup_candidates(session), user_query(session)

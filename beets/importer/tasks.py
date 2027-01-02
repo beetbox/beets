@@ -995,25 +995,25 @@ class SentinelImportTask(ImportTask):
 
     If only `toppath` is set the task indicates the end of a top-level
     directory import. If the `paths` argument is also given, the task
-    indicates the progress in the `toppath` import. If `paths` were split
-    into several tasks, `subtasks` must contain them.
+    indicates the progress in the `toppath` import. `split_task` is the task
+    that was split, if `paths` must also be recorded in the history.
     """
 
     def __init__(
         self,
         toppath: util.PathBytes | None,
         paths: Iterable[util.PathBytes] | None,
-        subtasks: Sequence[ImportTask] = (),
+        split_task: ImportTask | None = None,
     ) -> None:
         super().__init__(toppath, paths, ())
-        self.subtasks = subtasks
+        self.split_task = split_task
         # TODO Remove the remaining attributes eventually
         self.is_album = True
         self.choice_flag = None
 
     def save_history(self) -> None:
         # The subtasks only record their own files, not the directory.
-        if self.subtasks:
+        if self.split_task:
             super().save_history()
 
     def save_progress(self) -> None:
@@ -1030,7 +1030,7 @@ class SentinelImportTask(ImportTask):
 
     @property
     def has_skipped(self) -> bool:
-        return any(t.has_skipped for t in self.subtasks)
+        return self.split_task is not None and self.split_task.has_skipped
 
     def set_choice(self, choice: Action | AlbumMatch | TrackMatch) -> None:
         raise NotImplementedError
