@@ -66,3 +66,6 @@ The available options are:
 - **albumfields**: The same when editing albums (with the ``-a`` option).
   Default: ``album albumartist``. These fields are also shown as a YAML header
   during interactive import when editing an album import.
+- **ignore_fields**: A space-separated list of protected fields. If you change
+  one of them in the editor, all edits to that track or album are ignored and a
+  warning is logged. Default: ``id path``

@@ -45,13 +45,18 @@ The ``export`` command has these command-line options:
   the data in the console.
 - ``--append``: Appends the data to the file instead of writing.
 - ``--format`` or ``-f``: Specifies the format the data will be exported as. If
-  not informed, JSON will be used by default. The format options include csv,
-  json, `jsonlines <https://jsonlines.org/>`_ and xml.
+  not informed, the ``default_format`` option is used. The format options
+  include csv, json, `jsonlines <https://jsonlines.org/>`_ and xml.
 
 Configuration
 -------------
 
 To configure the plugin, make a ``export:`` section in your configuration file.
+The general option is:
+
+- **default_format**: The format to use when ``--format`` is not given:
+  ``json``, ``jsonlines``, ``csv`` or ``xml``. Default: ``json``
+
 For JSON export, these options are available under the ``json`` and
 ``jsonlines`` keys:
 
@@ -78,6 +83,7 @@ The default options look like this:
 ::
 
     export:
+        default_format: json
         json:
             formatting:
                 ensure_ascii: false
