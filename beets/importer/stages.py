@@ -268,6 +268,15 @@ def user_query(session: ImportSession, task: ImportTask) -> StageReturn:
             tasks: list[ImportTask] = []
             task.subtasks = tasks
             for item in task.items:
+                if task.toppath and session.already_imported(
+                    task.toppath, [item.path]
+                ):
+                    log.debug(
+                        "Skipping previously-imported path: {}",
+                        displayable_path(item.path),
+                    )
+                    continue
+
                 item_task = SingletonImportTask(task.toppath, item)
                 created = item_task.handle_created(session)
                 tasks += created

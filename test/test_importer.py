@@ -2225,6 +2225,24 @@ class TestIncrementalImport(AsIsImporterMixin, ImportHelper):
         assert len(self.lib.items()) == 2
 
     @pytest.mark.parametrize(
+        "choice", [importer.Action.ALBUMS, importer.Action.TRACKS]
+    )
+    def test_incremental_split_directory_aborted(self, choice):
+        """Music imported before quitting halfway is not imported again."""
+        self.prepare_mixed_directory()
+
+        # Abort once the first album or track is finished
+        def raise_exception(event, **kwargs):
+            if event in {"album_imported", "item_imported"}:
+                raise importer.ImportAbortError
+
+        with patch("beets.plugins.send", side_effect=raise_exception):
+            self.import_incrementally(choice)
+        self.import_incrementally(choice)
+
+        assert len(self.lib.items()) == 2
+
+    @pytest.mark.parametrize(
         "choices",
         [
             [importer.Action.SKIP],
