@@ -1,3 +1,6 @@
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -289,3 +292,102 @@ class TestChromaUserApiKey(IOMixin, PluginMixin, ImportHelper):
 
         with pytest.raises(UserError, match="no Acoustid user API key"):
             self.run_command("submit")
+
+
+class TestChromaAuth(IOMixin, PluginMixin, ImportHelper):
+    plugin = "chroma"
+
+    @pytest.fixture(autouse=True)
+    def no_wait(self, monkeypatch):
+        monkeypatch.setattr(chroma, "LINK_POLL_INTERVAL", 0)
+
+    @pytest.fixture
+    def tokenfile(self):
+        config["acoustid"]["apikey"] = None
+        return Path(config.config_dir()) / "acoustid_token.json"
+
+    @pytest.fixture
+    def request_link(self, requests_mock):
+        def mock(expires_in=timedelta(minutes=15)):
+            expires = datetime.now(UTC) + expires_in
+            return requests_mock.get(
+                f"{chroma.LINK_URL}/request_link",
+                json={
+                    "status": "ok",
+                    "user": {
+                        "apikey": "linkedkey",
+                        "link": {
+                            "code": "WT14-9E3S",
+                            "url": "https://acoustid.org/link?code=WT14-9E3S",
+                            "expires": expires.isoformat(),
+                        },
+                    },
+                },
+            )
+
+        return mock
+
+    @pytest.fixture
+    def link_status(self, requests_mock):
+        def mock(*states):
+            return requests_mock.get(
+                f"{chroma.LINK_URL}/link_status",
+                [
+                    {"json": {"status": "ok", "key": {"state": state}}}
+                    for state in states
+                ],
+            )
+
+        return mock
+
+    def test_stores_key_once_approved(
+        self, tokenfile, request_link, link_status
+    ):
+        request_link()
+        status = link_status("pending", "approved")
+
+        output = self.run_with_output("chroma", "--auth")
+
+        assert "https://acoustid.org/link?code=WT14-9E3S" in output
+        assert status.call_count == 2
+        assert status.last_request.headers["Acoustid-User-Key"] == "linkedkey"
+        assert json.loads(tokenfile.read_text()) == {"apikey": "linkedkey"}
+        assert chroma._user_apikey() == "linkedkey"
+
+    def test_declined_keeps_existing_key(
+        self, tokenfile, request_link, link_status
+    ):
+        tokenfile.write_text('{"apikey": "oldkey"}')
+        request_link()
+        link_status("declined")
+
+        with pytest.raises(UserError, match="declined"):
+            self.run_command("chroma", "--auth")
+
+        assert chroma._user_apikey() == "oldkey"
+
+    def test_expired_link(self, tokenfile, request_link):
+        request_link(expires_in=timedelta(0))
+
+        with pytest.raises(UserError, match="expired"):
+            self.run_command("chroma", "--auth")
+
+        assert not tokenfile.exists()
+
+    def test_request_error(self, tokenfile, requests_mock):
+        requests_mock.get(f"{chroma.LINK_URL}/request_link", status_code=400)
+
+        with pytest.raises(UserError, match="AcoustID request failed"):
+            self.run_command("chroma", "--auth")
+
+    def test_config_key_takes_precedence(self, tokenfile):
+        tokenfile.write_text('{"apikey": "linkedkey"}')
+        config["acoustid"]["apikey"] = "configkey"
+
+        assert chroma._user_apikey() == "configkey"
+
+    def test_invalid_tokenfile(self, tokenfile):
+        tokenfile.write_text("not json")
+
+        with pytest.raises(UserError, match="could not read"):
+            chroma._user_apikey()
