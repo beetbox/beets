@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 import confuse
 import pytest
+from urllib3.exceptions import ProtocolError
 
 from beets import importer, logging, util
 from beets.autotag import AlbumInfo, AlbumMatch, Distance
@@ -57,6 +59,24 @@ class DummyRemoteArtSource(fetchart.RemoteArtSource):
         paths: Sequence[Path] | None,
     ) -> Iterator[fetchart.Candidate]:
         return iter(())
+
+
+class InterruptedBody(io.RawIOBase):
+    """A response body that breaks after sending the start of a JPEG."""
+
+    def __init__(self) -> None:
+        self.sent = False
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer) -> int:
+        if self.sent:
+            raise ProtocolError("connection broken")
+        self.sent = True
+        data = b"\xff\xd8\xff\x00\x00\x00JFIF".ljust(len(buffer), b"\x00")
+        buffer[:] = data
+        return len(data)
 
 
 class UseThePlugin(TestHelper):
@@ -262,6 +282,28 @@ class TestFetchImage(UseThePlugin, FetchImageHelper):
         assert candidate.path is not None
         assert candidate.path.suffix == ".png"
         assert candidate.path.exists()
+
+    def test_image_is_downloaded_with_streaming(
+        self, source, candidate, settings, image_request_mock
+    ) -> None:
+        image_request_mock.get(self.URL)
+        source.fetch_image(candidate, settings)
+        assert image_request_mock.mocker.last_request.stream is True
+
+    def test_interrupted_download_leaves_no_file(
+        self, source, candidate, settings, requests_mock
+    ) -> None:
+        requests_mock.get(
+            self.URL,
+            headers={"Content-Type": "image/jpeg"},
+            body=InterruptedBody(),
+        )
+        tempdir = self.temp_path / "fetchart"
+        with patch("beets.util.get_module_tempdir", return_value=tempdir):
+            source.fetch_image(candidate, settings)
+        assert candidate.path is None
+        assert tempdir.is_dir()
+        assert not any(tempdir.iterdir())
 
 
 class TestFSArt(UseThePlugin):
