@@ -932,6 +932,36 @@ is applied, which would, considering the default, look like this:
 
 Default: ``no``.
 
+.. _duplicate_summary_fields:
+
+duplicate_summary_fields
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The parts shown, in order, on the ``Old:`` and ``New:`` summary lines when the
+importer asks what to do with a duplicate. A few names summarize all the tracks:
+
+- ``items``: the number of tracks (albums only).
+- ``format``: the file format, or a count per format when they differ.
+- ``bitrate``: the average bitrate.
+- ``samplerate``: sample rate and bit depth (FLAC only).
+- ``length``: the total duration.
+- ``filesize``: the total size on disk.
+
+Any other field name (for example ``media``, ``year``, ``label`` or
+``catalognum``) shows that field's value. For the ``New:`` line this is the
+metadata about to be applied, so you can tell a CD from a digital release before
+choosing. For the ``Old:`` line, and for ``New:`` when no match is applied, the
+value comes from the first track only, so an album with both Vinyl and CD media
+shows just one of them. Empty fields are left out, with a warning if the field
+name is not a known one. For example:
+
+.. code-block:: yaml
+
+    import:
+        duplicate_summary_fields: items media year label format bitrate length
+
+Default: ``items format bitrate samplerate length filesize``.
+
 .. _bell:
 
 bell

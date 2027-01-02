@@ -19,6 +19,9 @@ New features
 - :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
   between auto (following the OS preference), light and dark, and remembers the
   choice in the browser.
+- New :ref:`duplicate_summary_fields` option: choose what the importer shows on
+  the ``Old:`` and ``New:`` lines when it finds a duplicate, e.g. ``media`` or
+  ``label`` to tell a CD from a digital release.
 
 Bug fixes
 ~~~~~~~~~
