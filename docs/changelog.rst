@@ -19,6 +19,11 @@ New features
 - :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
   between auto (following the OS preference), light and dark, and remembers the
   choice in the browser.
+- :doc:`plugins/chroma`: Send the user's AcoustID API key with fingerprint
+  lookups, which AcoustID requires since January 1, 2027, and warn once when it
+  is missing. The new ``beet chroma --auth`` command connects beets to your
+  AcoustID account, so you no longer need to copy the key into your
+  configuration. :bug:`7196`
 
 Bug fixes
 ~~~~~~~~~
@@ -122,9 +127,6 @@ New features
   can now use the ``lrclib.url`` option in the configuration file. :bug:`7118`
 - :doc:`plugins/autobpm`: Add ``-b``/``--start-bpm`` option to override
   ``beat_track_kwargs.start_bpm`` from the command line.
-- :doc:`plugins/chroma`: Send the user's AcoustID API key (``acoustid.apikey``)
-  with fingerprint lookups, which AcoustID requires from January 1, 2027, and
-  warn once when it is missing. :bug:`7196`
 
 Bug fixes
 ~~~~~~~~~
