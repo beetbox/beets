@@ -221,3 +221,12 @@ class SummarizeItemsFieldsTest(BeetsTestCase):
     def test_info_overrides_item_metadata(self):
         self.config["import"]["duplicate_summary_fields"] = "media format"
         assert summarize_items([self.item], False, {"media": "CD"}) == "CD, F"
+
+    def test_unknown_field_warns(self):
+        self.config["import"]["duplicate_summary_fields"] = "meida year flex"
+        self.item["flex"] = ""
+        with self.assertLogs("beets", "WARNING") as logs:
+            assert summarize_items([self.item], False) == ""
+        # Known or present but empty fields (year, flex) don't warn.
+        assert len(logs.output) == 1
+        assert "meida" in logs.output[0]

@@ -180,22 +180,12 @@ class TerminalImportSession(importer.ImportSession):
 
     def _report_item_summary(
         self,
-        task: importer.ImportTask,
         prefix: Literal["Old", "New"],
         items: list[Item],
+        is_album: bool,
         info: Mapping[str, Any] | None = None,
     ) -> None:
-        summary = summarize_items(items, not task.is_album, info)
-        # A plugin may replace the line; the first one to answer wins.
-        if results := plugins.send(
-            "import_duplicate_summary",
-            task=task,
-            side="old" if prefix == "Old" else "new",
-            items=items,
-            summary=summary,
-        ):
-            summary = results[0]
-        ui.print_(f"{prefix}: {summary}")
+        ui.print_(f"{prefix}: {summarize_items(items, not is_album, info)}")
         if self.config["duplicate_verbose_prompt"].get(bool):
             for dup in items:
                 print(f"  {dup}")
@@ -206,6 +196,7 @@ class TerminalImportSession(importer.ImportSession):
         """Decide what to do when a new album or item seems similar to one
         that's already in the library.
         """
+        is_album = task.is_album
         log.warning("This {.source.type} is already in the library!", task)
 
         if config["import"]["quiet"]:
@@ -216,18 +207,18 @@ class TerminalImportSession(importer.ImportSession):
         # user can make an informed decision.
         for duplicate in found_duplicates:
             self._report_item_summary(
-                task,
                 "Old",
                 (
                     list(duplicate.items())
                     if isinstance(duplicate, Album)
                     else [duplicate]
                 ),
+                is_album,
             )
 
         # Files aren't tagged yet, so show the metadata about to be applied.
         info = task.chosen_info() if task.apply else None
-        self._report_item_summary(task, "New", task.imported_items(), info)
+        self._report_item_summary("New", task.imported_items(), is_album, info)
 
         return ui.input_options(DuplicateAction.strict_options())
 
@@ -391,6 +382,13 @@ def summarize_items(
         # Check the raw value so unset fields (e.g. year 0) are left out.
         elif obj and obj.get(field):
             summary_parts.append(obj.formatted()[field])
+        elif (
+            obj
+            and field not in obj
+            and field not in {*Item.all_keys(), *Item._types, *Album.all_keys()}
+        ):
+            # A typo looks the same as a flexible field this release lacks.
+            log.warning("duplicate_summary_fields: unknown or unset: {}", field)
 
     return ", ".join(summary_parts)
 

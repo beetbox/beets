@@ -950,7 +950,10 @@ importer asks what to do with a duplicate. A few names summarize all the tracks:
 Any other field name (for example ``media``, ``year``, ``label`` or
 ``catalognum``) shows that field's value. For the ``New:`` line this is the
 metadata about to be applied, so you can tell a CD from a digital release before
-choosing. Empty fields are left out. For example:
+choosing. For the ``Old:`` line, and for ``New:`` when no match is applied, the
+value comes from the first track only, so an album with both Vinyl and CD media
+shows just one of them. Empty fields are left out, with a warning if the field
+name is not a known one. For example:
 
 .. code-block:: yaml
 
@@ -958,10 +961,6 @@ choosing. Empty fields are left out. For example:
         duplicate_summary_fields: items media year label format bitrate length
 
 Default: ``items format bitrate samplerate length filesize``.
-
-To build the whole line yourself, for example from album-wide data, write a
-plugin that listens for the ``import_duplicate_summary`` event (see
-:doc:`/dev/plugins/events`).
 
 .. _bell:
 
