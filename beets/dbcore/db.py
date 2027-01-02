@@ -1235,6 +1235,19 @@ class Database:
         conn.row_factory = sqlite3.Row
         return conn
 
+    # Two of these values are unused; they are only there so
+    # that the function cache doesn't overlap when the config
+    # values change.
+    @staticmethod
+    @functools.lru_cache(maxsize=1024)
+    def _path_replace_impl(
+        value: str,
+        _path_sep_replace: str,
+        _asciify_paths: bool,
+        replacements: Replacements | None,
+    ) -> str:
+        return beets.util.normalize_value_for_path(value, replacements)
+
     def add_functions(self, conn: sqlite3.Connection) -> None:
         def regexp(value: Any, pattern: str) -> bool:
             if isinstance(value, bytes):
@@ -1242,29 +1255,19 @@ class Database:
             return re.search(pattern, str(value)) is not None
 
         def path_replace(value: str | None) -> str | None:
-            from beets.library import Library
-
             if value is None:
                 return None
 
-            # Two of these values are unused; they are only there so
-            # that the function cache doesn't overlap when the config
-            # values change.
-            @functools.lru_cache
-            def _path_replace_impl(
-                value: str,
-                _path_sep_replace: str,
-                _asciify_paths: bool,
-                replacements: Replacements,
-            ) -> str:
-                return beets.util.normalize_value_for_path(value, replacements)
-
             path_sep_replace = beets.config["path_sep_replace"].as_str()
-            asciify_paths = beets.config["asciify_paths"]
-            replacements = Library.get_replacements()
+            asciify_paths = bool(beets.config["asciify_paths"])
 
-            return _path_replace_impl(
-                value, path_sep_replace, asciify_paths, tuple(replacements)
+            if hasattr(self, "replacements"):
+                replacements = tuple(self.replacements)
+            else:
+                replacements = None
+
+            return Database._path_replace_impl(
+                value, path_sep_replace, asciify_paths, replacements
             )
 
         def bytelower(bytestring: AnyStr | None) -> AnyStr | None:
