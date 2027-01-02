@@ -2213,14 +2213,15 @@ class TestIncrementalImport(AsIsImporterMixin, ImportHelper):
 
         assert len(self.lib.items()) == 2
 
+    @pytest.mark.parametrize("skip_later", [False, True])
     @pytest.mark.parametrize(
         "choice", [importer.Action.ALBUMS, importer.Action.TRACKS]
     )
-    def test_incremental_split_directory_choice(self, choice):
+    def test_incremental_split_directory_choice(self, choice, skip_later):
         self.prepare_mixed_directory()
 
-        self.import_incrementally(choice)
-        self.import_incrementally()
+        self.import_incrementally(choice, incremental_skip_later=skip_later)
+        self.import_incrementally(incremental_skip_later=skip_later)
 
         assert len(self.lib.items()) == 2
 
@@ -2254,22 +2255,27 @@ class TestIncrementalImport(AsIsImporterMixin, ImportHelper):
         "skip_later, expected_titles",
         [(False, ["Tag Track 1"]), (True, ["Tag Track 1", "Tag Track 2"])],
     )
+    @pytest.mark.parametrize("split", [[], [importer.Action.ALBUMS]])
     def test_incremental_group_albums_skip(
-        self, choices, skip_later, expected_titles
+        self, split, choices, skip_later, expected_titles
     ):
         """Skipped music is only offered again with skip_later enabled."""
         self.prepare_mixed_directory()
-        kwargs = {"group_albums": True, "incremental_skip_later": skip_later}
+        kwargs = {
+            "group_albums": not split,
+            "incremental_skip_later": skip_later,
+        }
 
         # Albums are sorted by name: the choices are for "Other Album"
-        self.import_incrementally(*choices, **kwargs)
-        self.import_incrementally(**kwargs)
+        self.import_incrementally(*split, *choices, **kwargs)
+        self.import_incrementally(*split, **kwargs)
 
         assert sorted(i.title for i in self.lib.items()) == expected_titles
 
-    def test_incremental_group_albums_skip_merged(self):
+    @pytest.mark.parametrize("split", [[], [importer.Action.ALBUMS]])
+    def test_incremental_group_albums_skip_merged(self, split):
         """An album skipped after merging duplicates is offered again."""
-        kwargs = {"group_albums": True, "incremental_skip_later": True}
+        kwargs = {"group_albums": not split, "incremental_skip_later": True}
         old_path = self.temp_path / "old"
         self.prepare_album_for_import(1, album_path=old_path)
         self.import_media[-1].title = "Old Track"
@@ -2277,12 +2283,13 @@ class TestIncrementalImport(AsIsImporterMixin, ImportHelper):
         self.import_incrementally(import_dir=old_path)
 
         self.import_incrementally(
+            *split,
             importer.Action.ASIS,
             importer.Action.SKIP,
             duplicate_action="merge",
             **kwargs,
         )
-        self.import_incrementally(**kwargs)
+        self.import_incrementally(*split, **kwargs)
 
         titles = sorted(i.title for i in self.lib.items())
         assert titles == ["Old Track", "Tag Track 1"]
