@@ -132,40 +132,67 @@ to files' metadata.
     ``acoustid_id`` and ``acoustid_fingerprint`` fields, but it will not
     contribute candidates during autotagging.
 
+Authentication
+--------------
+
+AcoustID requires a user API key for fingerprint lookups and submissions. To
+connect beets to your AcoustID account, run:
+
+.. code-block:: bash
+
+    beet chroma --auth
+
+Open the displayed link, or enter the code at https://acoustid.org/link on any
+device, and approve the request. The key is then saved to the configured token
+file. AcoustID disables a linked key after a year without use; run the command
+again to get a new one.
+
+Alternatively, `get an API key`_ from the AcoustID website and add it to your
+configuration. It takes precedence over the saved one:
+
+.. code-block:: yaml
+
+    acoustid:
+        apikey: AbCd1234
+
+.. _get an api key: https://acoustid.org/api-key
+
 .. _submitfp:
 
 Configuration
 -------------
 
-There is one configuration option in the ``chroma:`` section, ``auto``, which
-controls whether to fingerprint files during the import process. To disable
-fingerprint-based autotagging, set it to ``no``, like so:
+Default
+~~~~~~~
 
-::
+.. code-block:: yaml
 
     chroma:
-        auto: no
+        auto: yes
+        tokenfile: acoustid_token.json
+
+.. conf:: auto
+    :default: yes
+
+    Whether to fingerprint files during the import process. Set it to ``no`` to
+    disable fingerprint-based autotagging.
+
+.. conf:: tokenfile
+    :default: acoustid_token.json
+
+    The path to the file where the linked AcoustID user API key is stored.
 
 Submitting Fingerprints
 -----------------------
 
 You can help expand the Acoustid_ database by submitting fingerprints for the
-music in your collection. To do this, first `get an API key`_ from the Acoustid
-service. Just use an OpenID or MusicBrainz account to log in and you'll get a
-short token string. Then, add the key to your ``config.yaml`` as the value
-``apikey`` in a section called ``acoustid`` like so:
-
-::
-
-    acoustid:
-        apikey: AbCd1234
+music in your collection. To do this, first connect beets to your AcoustID
+account (see Authentication_).
 
 Then, run ``beet submit``. (You can also provide a query to submit a subset of
 your library.) Use ``-l``/``--limit`` to cap the matched tracks before
 submitting. The command will use stored fingerprints if they're available;
 otherwise it will fingerprint each file before submitting it.
-
-.. _get an api key: https://acoustid.org/api-key
 
 Fingerprint Search
 ------------------

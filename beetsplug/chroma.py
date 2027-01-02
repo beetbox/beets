@@ -5,19 +5,27 @@ autotagger. Requires the pyacoustid library.
 from __future__ import annotations
 
 import heapq
+import json
 import re
+import time
 from collections import defaultdict
+from datetime import UTC, datetime
 from functools import cached_property, partial
+from pathlib import Path
+from socket import gethostname
 from typing import TYPE_CHECKING, Any, Protocol
 
 import acoustid
 import confuse
+import requests
 
 from beets import config, ui, util
 from beets.autotag import Distance
 from beets.exceptions import UserError
 from beets.metadata_plugins import MetadataSourcePlugin, get_metadata_source
 from beets.util.color import colorize
+
+from ._utils.requests import RequestHandler
 
 if TYPE_CHECKING:
     import optparse
@@ -32,6 +40,10 @@ if TYPE_CHECKING:
     from ._typing import JSONDict
 
 
+class ChromaCLIOpts(Protocol):
+    auth: bool
+
+
 class ChromaSearchCLIOpts(Protocol):
     count: int
     full: bool | None
@@ -41,11 +53,96 @@ class ChromaSearchCLIOpts(Protocol):
 
 
 API_KEY = "1vOwZtEn"
+LINK_URL = "https://api.acoustid.org/v2/user"
+LINK_POLL_INTERVAL = 5  # Seconds.
 SCORE_THRESH = 0.5
 TRACK_ID_WEIGHT = 10.0
 COMMON_REL_THRESH = 0.6  # How many tracks must have an album in common?
 MAX_RECORDINGS = 5
 MAX_RELEASES = 5
+
+
+def _tokenfile() -> Path:
+    """Return the path to the file that stores the linked user API key."""
+    return Path(
+        config["chroma"]["tokenfile"].get(confuse.Filename(in_app_dir=True))
+    )
+
+
+def _user_apikey() -> str | None:
+    """Return the user's AcoustID API key, or None.
+
+    A key set in the config takes precedence over a linked one.
+    """
+    try:
+        if apikey := config["acoustid"]["apikey"].as_str():
+            return apikey
+    except confuse.ConfigError:
+        pass
+
+    try:
+        return json.loads(_tokenfile().read_text())["apikey"]
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise UserError(
+            f"could not read the AcoustID key from {_tokenfile()}; "
+            "run `beet chroma --auth` again"
+        ) from exc
+
+
+class AcoustidLink(RequestHandler):
+    """Link an AcoustID user API key to beets.
+
+    See https://acoustid.org/webservice#request_link
+    """
+
+    def request_link(self) -> JSONDict:
+        """Request a user key, which works once the user approves it."""
+        return self.get_json(
+            f"{LINK_URL}/request_link",
+            params={"device": gethostname()[:100]},
+            headers={"Acoustid-App-Key": API_KEY},
+        )["user"]
+
+    def link_state(self, apikey: str) -> str:
+        """Return the approval state of the given user key."""
+        return self.get_json(
+            f"{LINK_URL}/link_status",
+            headers={"Acoustid-App-Key": API_KEY, "Acoustid-User-Key": apikey},
+        )["key"]["state"]
+
+    def authenticate(self) -> None:
+        """Ask the user to approve a new key and store it once they did."""
+        try:
+            user = self.request_link()
+            link = user["link"]
+            ui.print_(
+                f"To connect beets to AcoustID, open {link['url']}\n"
+                "or enter this code at https://acoustid.org/link: "
+                f"{link['code']}\n"
+                "Waiting for approval..."
+            )
+            state = self.wait_for_approval(
+                user["apikey"], datetime.fromisoformat(link["expires"])
+            )
+        except requests.RequestException as exc:
+            raise UserError(f"AcoustID request failed: {exc}") from exc
+
+        if state != "approved":
+            raise UserError(f"AcoustID authentication failed: {state}")
+
+        _tokenfile().write_text(json.dumps({"apikey": user["apikey"]}))
+        ui.print_("beets is now connected to AcoustID.")
+
+    def wait_for_approval(self, apikey: str, expires: datetime) -> str:
+        """Poll until the user responds or the link expires."""
+        while datetime.now(UTC) < expires:
+            time.sleep(LINK_POLL_INTERVAL)
+            if (state := self.link_state(apikey)) != "pending":
+                return state
+        return "expired"
+
 
 # Stores the Acoustid match information for each track. This is
 # populated when an import task begins and then used when searching for
@@ -59,6 +156,9 @@ _matches: dict[bytes, tuple[list[str], list[str]]] = {}
 # autotagging.
 _fingerprints: dict[bytes, str] = {}
 _acoustids: dict[bytes, str] = {}
+
+# Whether we already warned that no user API key is configured.
+_warned_missing_apikey = False
 
 
 def prefix(it: Iterable[Any], count: int) -> Iterator[Any]:
@@ -98,6 +198,14 @@ def acoustid_match(log: Logger, path: bytes) -> None:
     """Gets metadata for a file from Acoustid and populates the
     _matches, _fingerprints, and _acoustids dictionaries accordingly.
     """
+    global _warned_missing_apikey
+    userkey = _user_apikey()
+    if not userkey and not _warned_missing_apikey:
+        log.warning(
+            "no AcoustID user API key found, which fingerprint lookups "
+            "require; run `beet chroma --auth` to connect your account"
+        )
+        _warned_missing_apikey = True
     try:
         # Prefer fpcalc directly to avoid GStreamer fd leaks (#5171).
         # Fall back to the Chromaprint library for library-only installs.
@@ -118,7 +226,12 @@ def acoustid_match(log: Logger, path: bytes) -> None:
     _fingerprints[path] = fp
     try:
         res = acoustid.lookup(
-            API_KEY, fp, duration, meta="recordings releases", timeout=10
+            API_KEY,
+            fp,
+            duration,
+            meta="recordings releases",
+            timeout=10,
+            userkey=userkey,
         )
     except acoustid.AcoustidError as exc:
         log.debug(
@@ -195,7 +308,7 @@ def _all_releases(items: Sequence[Item]) -> Iterator[str]:
 class AcoustidPlugin(MetadataSourcePlugin):
     def __init__(self) -> None:
         super().__init__()
-        self.config.add({"auto": True})
+        self.config.add({"auto": True, "tokenfile": "acoustid_token.json"})
         config["acoustid"]["apikey"].redact = True
 
         if self.config["auto"]:
@@ -280,6 +393,25 @@ class AcoustidPlugin(MetadataSourcePlugin):
         return None
 
     def commands(self) -> list[ui.Subcommand]:
+        chroma_cmd = ui.Subcommand("chroma", help="Chroma plugin commands")
+        chroma_cmd.parser.add_option(
+            "-a",
+            "--auth",
+            action="store_true",
+            help="connect beets to your AcoustID account",
+            default=False,
+        )
+
+        def chroma_cmd_func(
+            lib: Library, opts: ChromaCLIOpts, args: list[str]
+        ) -> None:
+            if opts.auth:
+                AcoustidLink().authenticate()
+            else:
+                chroma_cmd.print_help()
+
+        chroma_cmd.func = chroma_cmd_func
+
         submit_cmd = ui.Subcommand(
             "submit", help="submit Acoustid fingerprints"
         )
@@ -287,10 +419,12 @@ class AcoustidPlugin(MetadataSourcePlugin):
         def submit_cmd_func(
             lib: Library, opts: optparse.Values, args: list[str]
         ) -> None:
-            try:
-                apikey = config["acoustid"]["apikey"].as_str()
-            except confuse.NotFoundError:
-                raise UserError("no Acoustid user API key provided")
+            apikey = _user_apikey()
+            if not apikey:
+                raise UserError(
+                    "no Acoustid user API key provided; "
+                    "run `beet chroma --auth` to connect your account"
+                )
             submit_items(self._log, apikey, lib.items(args, limit=opts.limit))
 
         submit_cmd.parser.add_limit_option()
@@ -309,7 +443,12 @@ class AcoustidPlugin(MetadataSourcePlugin):
         fingerprint_cmd.parser.add_limit_option()
         fingerprint_cmd.func = fingerprint_cmd_func
 
-        return [submit_cmd, fingerprint_cmd, self.chromasearch_cmd()]
+        return [
+            chroma_cmd,
+            submit_cmd,
+            fingerprint_cmd,
+            self.chromasearch_cmd(),
+        ]
 
     def chromasearch_cmd(self) -> ui.Subcommand:
         cmd = ui.Subcommand(
