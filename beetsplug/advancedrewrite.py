@@ -93,7 +93,7 @@ class AdvancedRewritePlugin(BeetsPlugin):
             f"adding simple rewrite '{pattern}' → '{value}' "
             f"for field {fieldname}"
         )
-        compiled_pattern = re.compile(pattern.lower())
+        compiled_pattern = re.compile(pattern, re.IGNORECASE)
         yield fieldname, (compiled_pattern, value)
 
         # Apply the same rewrite to the corresponding album field.

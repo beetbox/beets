@@ -20,6 +20,14 @@ class TestAdvancedRewritePlugin(PluginTestHelper):
 
             assert item.artist == "이달의 소녀 오드아이써클"
 
+    def test_simple_rewrite_keeps_case_of_regex_escapes(self):
+        with self.configure_plugin([{r"artist \D+$": "No digits"}]):
+            matching_item = self.add_item(artist="ABBA")
+            other_item = self.add_item(artist="1975")
+
+            assert matching_item.artist == "No digits"
+            assert other_item.artist == "1975"
+
     def test_list_field(self):
         with self.configure_plugin([{"genres rock": "techno"}]):
             item = self.add_item(genres=["rock", "pop"])

@@ -49,6 +49,14 @@ class TestRewritePlugin(PluginTestHelper):
             assert matching_item.artist == "LOONA / ODD EYE CIRCLE"
             assert other_item.artist == "ARTMS"
 
+    def test_rewrite_keeps_case_of_regex_escapes(self):
+        with self.configure_plugin({r"artist \D+$": "No digits"}):
+            matching_item = self.add_item(artist="ABBA")
+            other_item = self.add_item(artist="1975")
+
+            assert matching_item.artist == "No digits"
+            assert other_item.artist == "1975"
+
     def test_rewrite_applied_to_all_list_values(self):
         with self.configure_plugin(
             {"genres rock": "Classic Rock", "genres pop": "Pop"}

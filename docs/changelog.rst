@@ -45,6 +45,9 @@ Bug fixes
 - Fix paths with spaces being split on Windows when opening files with
   :doc:`plugins/play` or ``beet config -e``. If you added extra quotes to your
   command as a workaround, remove them. :bug:`7296`
+- :doc:`plugins/rewrite` and :doc:`plugins/advancedrewrite`: Fix patterns with
+  uppercase regex escapes such as ``\D`` or ``\S``. Patterns were lowercased, so
+  these escapes matched the opposite characters.
 
 ..
     For plugin developers
