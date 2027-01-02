@@ -800,22 +800,101 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo [2001]/the title", i1)
 
     @pytest.mark.parametrize("singleton_first", [True, False])
-    def test_unique_separates_raw_query_groups(self, items, singleton_first):
+    @pytest.mark.parametrize(
+        "title1, title2, title3",
+        [
+            pytest.param(
+                "AC/DC", "AC/DC", "AC_DC", id="unique_path_replacements"
+            ),
+            pytest.param(".", "?", "_", id="special_character_titles"),
+        ],
+    )
+    def test_unique_path_replacements(
+        self, items, singleton_first, title1, title2, title3
+    ):
         i1, i2 = items
-        for track in items:
-            album = self.lib.get_album(track)
-            album.album = "AC/DC"
-            album.store()
-        i3 = item(album="AC_DC", year=2003)
+
+        album1 = self.lib.get_album(i1)
+        album1.album = title1
+        album1.store()
+
+        album2 = self.lib.get_album(i2)
+        album2.album = title2
+        album2.store()
+
+        i3 = item(album=title3, year=2003)
         self.lib.add_album([i3])
 
         expected = [
-            (b"/base/foo/the title", i3),
+            (b"/base/foo [2003]/the title", i3),
             (b"/base/foo [2001]/the title", i1),
             (b"/base/foo [2002]/the title", i2),
         ]
         for path, track in expected if singleton_first else reversed(expected):
             self._assert_dest(path, track)
+
+    def test_null_album(self, items):
+        i1, _i2 = items
+
+        album1 = self.lib.get_album(i1)
+        album1.album = None
+        album1.store()
+
+        self._assert_dest(b"/base/foo/the title", i1)
+
+    def test_title_normalization(self, items):
+        i1, i2 = items
+
+        album1 = self.lib.get_album(i1)
+        album2 = self.lib.get_album(i2)
+        # NFC
+        album1.album = "Ayase F\u016bka"
+        # NFD
+        album2.album = "Ayase F\u0075\u0304ka"
+        album1.store()
+        album2.store()
+
+        self._assert_dest(b"/base/foo [2001]/the title", i1)
+        self._assert_dest(b"/base/foo [2002]/the title", i2)
+
+    @pytest.mark.parametrize(
+        "config_vals, title1, title2",
+        [
+            pytest.param(
+                {"asciify_paths": True},
+                "Ayase F\u016bka",
+                "Ayase Fuka",
+                id="asciify_paths",
+            ),
+            pytest.param(
+                {"path_sep_replace": " "},
+                "Ayase/Fuka",
+                "Ayase Fuka",
+                id="path_sep_replace",
+            ),
+            pytest.param(
+                {"replace": {}},
+                "Ayase/Fuka",
+                "Ayase_Fuka",
+                id="empty_replacements",
+            ),
+        ],
+    )
+    def test_config_variations(self, items, config_vals, title1, title2):
+        i1, i2 = items
+
+        for key, val in config_vals.items():
+            beets.config[key] = val
+
+        album1 = self.lib.get_album(i1)
+        album2 = self.lib.get_album(i2)
+        album1.album = title1
+        album2.album = title2
+        album1.store()
+        album2.store()
+
+        self._assert_dest(b"/base/foo [2001]/the title", i1)
+        self._assert_dest(b"/base/foo [2002]/the title", i2)
 
     @pytest.mark.parametrize("inherit", [True, False])
     def test_store_invalidates_uniqueness(self, items, inherit):
@@ -933,21 +1012,81 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo/the title", i1)
 
     @pytest.mark.parametrize("singleton_first", [True, False])
-    def test_unique_separates_raw_query_groups(self, items, singleton_first):
+    @pytest.mark.parametrize(
+        "title1, title2, merged_title",
+        [
+            pytest.param(
+                "AC/DC", "AC/DC", "AC_DC", id="unique_path_replacements"
+            ),
+            pytest.param(".", "?", "_", id="special_character_titles"),
+        ],
+    )
+    def test_unique_path_replacements(
+        self, items, singleton_first, title1, title2, merged_title
+    ):
         i1, i2 = items
-        for track in items:
-            track.title = "AC/DC"
-            track.store()
-        i3 = item(title="AC_DC", year=2003)
+
+        i1.title = title1
+        i1.store()
+
+        i2.title = title2
+        i2.store()
+
+        i3 = item(title=merged_title, year=2003)
         self.lib.add(i3)
 
         expected = [
-            (b"/base/foo/AC_DC", i3),
-            (b"/base/foo/AC_DC [2001]", i1),
-            (b"/base/foo/AC_DC [2002]", i2),
+            (f"/base/foo/{merged_title} [2003]".encode(), i3),
+            (f"/base/foo/{merged_title} [2001]".encode(), i1),
+            (f"/base/foo/{merged_title} [2002]".encode(), i2),
         ]
         for path, track in expected if singleton_first else reversed(expected):
             self._assert_dest(path, track)
+
+    def test_title_normalization(self, items):
+        i1, i2 = items
+
+        # NFC
+        i1.title = "Ayase F\u016bka"
+        i1.store()
+        # NFD
+        i2.title = "Ayase F\u0075\u0304ka"
+        i2.store()
+
+        # Titles preserve their original normalization on disk.
+        self._assert_dest(b"/base/foo/Ayase F\xc5\xabka [2001]", i1)
+        self._assert_dest(b"/base/foo/Ayase Fu\xcc\x84ka [2002]", i2)
+
+    @pytest.mark.parametrize(
+        "config_vals, title1, title2",
+        [
+            pytest.param(
+                {"asciify_paths": True},
+                "Ayase F\u016bka",
+                "Ayase Fuka",
+                id="asciify_paths",
+            ),
+            pytest.param(
+                {"path_sep_replace": " "},
+                "Ayase/Fuka",
+                "Ayase Fuka",
+                id="path_sep_replace",
+            ),
+        ],
+    )
+    def test_config_variations(self, items, config_vals, title1, title2):
+        i1, i2 = items
+
+        for key, val in config_vals.items():
+            beets.config[key] = val
+
+        i1.title = title1
+        i1.store()
+        i2.title = title2
+        i2.store()
+
+        self._assert_dest(b"/base/foo/Ayase Fuka [2001]", i1)
+        self._assert_dest(b"/base/foo/Ayase Fuka [2002]", i2)
 
     def test_unique_separates_identically_formatted_query_values(
         self, items, config

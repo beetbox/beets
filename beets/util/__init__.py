@@ -1076,6 +1076,25 @@ def asciify_path(path: str) -> str:
     return os.sep.join(replace(unidecode(p)) for p in path.split(os.sep))
 
 
+def normalize_value_for_path(
+    value: str, replacements: Replacements | None
+) -> str:
+    """Normalizes a value for use in paths."""
+    sep_replace = beets.config["path_sep_replace"].as_str()
+
+    # Replace path separators with path_sep_replace.
+    value = value.replace(os.sep, sep_replace)
+    if os.altsep:
+        value = value.replace(os.altsep, sep_replace)
+
+    if beets.config["asciify_paths"]:
+        value = asciify_path(value)
+
+    value = unicodedata.normalize("NFC", value)
+
+    return sanitize_path(value, replacements)
+
+
 def par_map(transform: Callable[[T], Any], items: Sequence[T]) -> None:
     """Apply a transformation to each item concurrently using a thread pool.
 

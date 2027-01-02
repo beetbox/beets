@@ -35,6 +35,7 @@ from typing_extensions import TypeVar  # default value support
 from unidecode import unidecode
 
 import beets
+import beets.util
 from beets.util.functemplate import get_template
 
 from ..util import cached_classproperty
@@ -53,6 +54,7 @@ if TYPE_CHECKING:
     from sqlite3 import Connection
     from types import TracebackType
 
+    from beets.util import Replacements
     from beets.util.functemplate import FieldTFuncs
 
     from ..util import PathLike
@@ -1233,11 +1235,40 @@ class Database:
         conn.row_factory = sqlite3.Row
         return conn
 
+    # Two of these values are unused; they are only there so
+    # that the function cache doesn't overlap when the config
+    # values change.
+    @staticmethod
+    @functools.lru_cache(maxsize=1024)
+    def _path_replace_impl(
+        value: str,
+        _path_sep_replace: str,
+        _asciify_paths: bool,
+        replacements: Replacements | None,
+    ) -> str:
+        return beets.util.normalize_value_for_path(value, replacements)
+
     def add_functions(self, conn: sqlite3.Connection) -> None:
         def regexp(value: Any, pattern: str) -> bool:
             if isinstance(value, bytes):
                 value = value.decode()
             return re.search(pattern, str(value)) is not None
+
+        def path_replace(value: str | None) -> str | None:
+            if value is None:
+                return None
+
+            path_sep_replace = beets.config["path_sep_replace"].as_str()
+            asciify_paths = bool(beets.config["asciify_paths"])
+
+            if hasattr(self, "replacements"):
+                replacements = tuple(self.replacements)
+            else:
+                replacements = None
+
+            return Database._path_replace_impl(
+                value, path_sep_replace, asciify_paths, replacements
+            )
 
         def bytelower(bytestring: AnyStr | None) -> AnyStr | None:
             """A custom ``bytelower`` sqlite function so we can compare
@@ -1271,6 +1302,7 @@ class Database:
         create_function("regexp", 2, regexp)
         create_function("unidecode", 1, unidecode_null)
         create_function("bytelower", 1, bytelower)
+        create_function("path_replace", 1, path_replace)
 
     def _close(self) -> None:
         """Close the all connections to the underlying SQLite database

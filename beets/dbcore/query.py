@@ -14,6 +14,7 @@ from re import Pattern
 from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar
 
 from beets import context, util
+from beets.util import Replacements
 from beets.util.units import raw_seconds_short
 
 from . import pathutils
@@ -398,6 +399,37 @@ class RegexpQuery(StringFieldQuery[Pattern[str]]):
     @classmethod
     def string_match(cls, pattern: Pattern[str], value: str) -> bool:
         return pattern.search(cls._normalize(value)) is not None
+
+
+class PathReplaceQuery(StringFieldQuery[tuple[str, Replacements]]):
+    """A query that matches for an exact equal after a set of path
+    replacements has been applied.
+
+    WARNING: This relies heavily on global state!
+    """
+
+    def __init__(
+        self,
+        field_name: str,
+        query: str,
+        replacements: Replacements,
+        fast: bool = True,
+    ) -> None:
+        query = self._apply(replacements, query)
+        super().__init__(field_name, (query, tuple(replacements)), fast)
+
+    def col_clause(self) -> tuple[str, Sequence[SQLiteType]]:
+        return f" path_replace({self.field}) = ?", [self.pattern[0]]
+
+    @staticmethod
+    def _apply(replacements: Replacements, value: str) -> str:
+        return util.normalize_value_for_path(value, replacements)
+
+    @classmethod
+    def string_match(
+        cls, pattern: tuple[str, Replacements], value: str
+    ) -> bool:
+        return cls._apply(pattern[1], value) == pattern[0]
 
 
 class BooleanQuery(MatchQuery[int]):
