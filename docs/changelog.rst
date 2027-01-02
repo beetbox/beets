@@ -36,6 +36,8 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :doc:`plugins/playlist`: Fix playlist queries and automatic updates skipping
+  the first track in M3U files that start with a UTF-8 byte order mark (BOM).
 
 ..
     For plugin developers
