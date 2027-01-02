@@ -327,7 +327,7 @@ def _logged_get(log: Logger, *args, **kwargs) -> requests.Response:
             prepped.url, {}, None, None, None
         )
         log.debug("{}: {.url}", message, prepped)
-        merged_kwargs: dict[Any, Any] = {**send_kwargs, **settings}
+        merged_kwargs: dict[Any, Any] = {**settings, **send_kwargs}
         return s.send(prepped, **merged_kwargs)
 
 
@@ -483,12 +483,16 @@ class RemoteArtSource(ArtSource):
                     )
 
                 filename = get_temp_filename(__name__, suffix=ext)
-                with filename.open("wb") as fh:
-                    # write the first already loaded part of the image
-                    fh.write(header)
-                    # download the remaining part of the image
-                    for chunk in data:
-                        fh.write(chunk)
+                try:
+                    with filename.open("wb") as fh:
+                        # write the first already loaded part of the image
+                        fh.write(header)
+                        # download the remaining part of the image
+                        for chunk in data:
+                            fh.write(chunk)
+                except BaseException:
+                    filename.unlink(missing_ok=True)
+                    raise
                 self._log.debug("downloaded art to: {}", filename)
                 candidate.path = filename
                 return

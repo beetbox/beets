@@ -16,6 +16,9 @@ New features
   ``-m``/``--min-bpm`` and ``-M``/``--max-bpm`` flags) to restrict the detected
   BPM to a range, which helps against wrong detections such as syncopated
   breakbeats.
+- :doc:`plugins/web`: Add a color scheme button to the web UI header that cycles
+  between auto (following the OS preference), light and dark, and remembers the
+  choice in the browser.
 
 Bug fixes
 ~~~~~~~~~
@@ -36,6 +39,18 @@ Bug fixes
 - Fix template parsing so that function arguments can contain balanced curly
   braces. For example, ``%left{foo{}bar,1}`` now evaluates to ``f`` instead of
   producing an error. :bug:`2676`
+- :doc:`plugins/fetchart`: Stream image downloads again. The ``stream`` request
+  option was overridden by the environment settings, so each image was read
+  fully into memory before its type was checked.
+- :doc:`plugins/duplicates`: Raise a ``UserError`` instead of an unhandled
+  ``AttributeError`` when a configured ``tiebreak`` field does not exist.
+  :bug:`6227`
+- Fix paths with spaces being split on Windows when opening files with
+  :doc:`plugins/play` or ``beet config -e``. If you added extra quotes to your
+  command as a workaround, remove them. :bug:`7296`
+- :doc:`plugins/rewrite` and :doc:`plugins/advancedrewrite`: Fix patterns with
+  uppercase regex escapes such as ``\D`` or ``\S``. Patterns were lowercased, so
+  these escapes matched the opposite characters.
 - :doc:`plugins/playlist`: Fix playlist queries and automatic updates skipping
   the first track in M3U files that start with a UTF-8 byte order mark (BOM).
 
