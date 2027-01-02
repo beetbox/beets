@@ -47,7 +47,8 @@ Bug fixes
   command as a workaround, remove them. :bug:`7296`
 - :ref:`aunique` (``%aunique{}``) and :ref:`sunique` (``%sunique{}``): Take path
   replacements into account; e.g. two albums named ``/`` and ``_`` by the same
-  artist will be disambiguated. :bug:`6462`
+  artist will be disambiguated. Existing albums may get renamed on the next
+  ``beet move``. :bug:`6462`
 
 ..
     For plugin developers
