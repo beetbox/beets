@@ -78,6 +78,8 @@ Other changes
   failure to set permissions only logs a warning. :bug:`6477`
 - :doc:`plugins/scrub`: Clarify that automatic scrubbing occurs during import
   and that the command can be used to clean files already in the library.
+- :doc:`plugins/edit`: Document the ``ignore_fields`` option.
+- :doc:`plugins/export`: Document the ``default_format`` option.
 
 2.15.0 (December 06, 2026)
 --------------------------
