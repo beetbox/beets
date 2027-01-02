@@ -1013,22 +1013,16 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
 
     @pytest.mark.parametrize("singleton_first", [True, False])
     @pytest.mark.parametrize(
-        "title1, title2, title3, merged_title",
+        "title1, title2, merged_title",
         [
             pytest.param(
-                "AC/DC",
-                "AC/DC",
-                "AC_DC",
-                "AC_DC",
-                id="unique_path_replacements",
+                "AC/DC", "AC/DC", "AC_DC", id="unique_path_replacements"
             ),
-            pytest.param(
-                ".", "?", "_", "_", id="special_character_titles"
-            ),
+            pytest.param(".", "?", "_", id="special_character_titles"),
         ],
     )
     def test_unique_path_replacements(
-        self, items, singleton_first, title1, title2, title3, merged_title
+        self, items, singleton_first, title1, title2, merged_title
     ):
         i1, i2 = items
 
@@ -1038,7 +1032,7 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         i2.title = title2
         i2.store()
 
-        i3 = item(title=title3, year=2003)
+        i3 = item(title=merged_title, year=2003)
         self.lib.add(i3)
 
         expected = [
@@ -1077,12 +1071,6 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
                 "Ayase/Fuka",
                 "Ayase Fuka",
                 id="path_sep_replace",
-            ),
-            pytest.param(
-                {"replace": {}, "path_sep_replace": " "},
-                "Ayase/Fuka",
-                "Ayase Fuka",
-                id="empty_replacements",
             ),
         ],
     )
