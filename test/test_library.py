@@ -858,28 +858,33 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo [2002]/the title", i2)
 
     @pytest.mark.parametrize(
-        "key, val, title1, title2",
+        "config_vals, title1, title2",
         [
             pytest.param(
-                "asciify_paths",
-                True,
+                {"asciify_paths": True},
                 "Ayase F\u016bka",
                 "Ayase Fuka",
                 id="test_asciify_paths",
             ),
             pytest.param(
-                "path_sep_replace",
-                " ",
+                {"path_sep_replace": " "},
                 "Ayase/Fuka",
                 "Ayase Fuka",
                 id="test_path_sep_replace",
             ),
+            pytest.param(
+                {"replace": {}},
+                "Ayase/Fuka",
+                "Ayase_Fuka",
+                id="test_empty_replacements",
+            ),
         ],
     )
-    def test_config_variations(self, items, key, val, title1, title2):
+    def test_config_variations(self, items, config_vals, title1, title2):
         i1, i2 = items
 
-        beets.config[key] = val
+        for key, val in config_vals.items():
+            beets.config[key] = val
 
         album1 = self.lib.get_album(i1)
         album2 = self.lib.get_album(i2)
@@ -1059,28 +1064,33 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo/Ayase Fu\xcc\x84ka [2002]", i2)
 
     @pytest.mark.parametrize(
-        "key, val, title1, title2",
+        "config_vals, title1, title2",
         [
             pytest.param(
-                "asciify_paths",
-                True,
+                {"asciify_paths": True},
                 "Ayase F\u016bka",
                 "Ayase Fuka",
                 id="test_asciify_paths",
             ),
             pytest.param(
-                "path_sep_replace",
-                " ",
+                {"path_sep_replace": " "},
                 "Ayase/Fuka",
                 "Ayase Fuka",
                 id="test_path_sep_replace",
             ),
+            pytest.param(
+                {"replace": {}, "path_sep_replace": " "},
+                "Ayase/Fuka",
+                "Ayase Fuka",
+                id="test_empty_replacements",
+            ),
         ],
     )
-    def test_config_variations(self, items, key, val, title1, title2):
+    def test_config_variations(self, items, config_vals, title1, title2):
         i1, i2 = items
 
-        beets.config[key] = val
+        for key, val in config_vals.items():
+            beets.config[key] = val
 
         i1.title = title1
         i1.store()
