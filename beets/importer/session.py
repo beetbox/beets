@@ -249,10 +249,10 @@ class ImportSession:
         """Returns true if the files belonging to this task have already
         been imported in a previous session.
         """
-        if self.is_resuming(toppath) and all(
-            [ImportState().progress_has_element(toppath, p) for p in paths]
-        ):
-            return True
+        if self.is_resuming(toppath):
+            state = ImportState()
+            if all(state.progress_has_element(toppath, p) for p in paths):
+                return True
         return bool(
             self.config["incremental"] and tuple(paths) in self.history_dirs
         )

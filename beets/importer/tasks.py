@@ -255,6 +255,10 @@ class ImportTask(BaseImportTask):
     # directory" choice is withheld (see `_get_choices`).
     is_grouped: bool = False
 
+    # Tasks that replace this one in the pipeline: one for each album or track
+    # it was split into, or the one that merges it with its duplicates.
+    subtasks: Sequence[ImportTask] = ()
+
     # Set by `add()`; only valid afterwards (see class docstring).
     album: library.Album
 
@@ -330,6 +334,11 @@ class ImportTask(BaseImportTask):
             self.choice_flag == Action.SKIP
             or self.duplicate_action is DuplicateAction.SKIP
         )
+
+    @property
+    def has_skipped(self) -> bool:
+        """Whether this task, or any of its subtasks, was skipped."""
+        return self.skip or any(t.has_skipped for t in self.subtasks)
 
     # Convenient data.
 
@@ -491,7 +500,7 @@ class ImportTask(BaseImportTask):
             self.save_progress()
         if session.config["incremental"] and not (
             # Should we skip recording to incremental list?
-            self.skip and session.config["incremental_skip_later"]
+            self.has_skipped and session.config["incremental_skip_later"]
         ):
             self.save_history()
 
@@ -986,21 +995,26 @@ class SentinelImportTask(ImportTask):
 
     If only `toppath` is set the task indicates the end of a top-level
     directory import. If the `paths` argument is also given, the task
-    indicates the progress in the `toppath` import.
+    indicates the progress in the `toppath` import. `split_task` is the task
+    that was split, if `paths` must also be recorded in the history.
     """
 
     def __init__(
         self,
         toppath: util.PathBytes | None,
         paths: Iterable[util.PathBytes] | None,
+        split_task: ImportTask | None = None,
     ) -> None:
         super().__init__(toppath, paths, ())
+        self.split_task = split_task
         # TODO Remove the remaining attributes eventually
         self.is_album = True
         self.choice_flag = None
 
     def save_history(self) -> None:
-        pass
+        # The subtasks only record their own files, not the directory.
+        if self.split_task:
+            super().save_history()
 
     def save_progress(self) -> None:
         if not self.paths:
@@ -1013,6 +1027,10 @@ class SentinelImportTask(ImportTask):
     @property
     def skip(self) -> bool:
         return True
+
+    @property
+    def has_skipped(self) -> bool:
+        return self.split_task is not None and self.split_task.has_skipped
 
     def set_choice(self, choice: Action | AlbumMatch | TrackMatch) -> None:
         raise NotImplementedError

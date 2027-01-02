@@ -59,6 +59,10 @@ Bug fixes
 - Autotagger: Keep the length read from the audio file when applying metadata
   during import and with :doc:`plugins/mbsync`, instead of replacing it with the
   track length from the metadata source. This regressed in 2.8.0. :bug:`7225`
+- :ref:`import-cmd`: Fix :ref:`incremental` and resumed imports importing the
+  same music again from directories that were split into albums
+  (:ref:`group_albums`) or tracks. New albums added to a directory are still
+  imported when :ref:`group_albums` is enabled. :bug:`1476`
 
 ..
     For plugin developers

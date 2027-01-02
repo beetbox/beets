@@ -176,14 +176,26 @@ def group_albums(session: ImportSession) -> StageCoro:
         sorted_items: list[library.Item] = sorted(task.items, key=group)
         for _, items in itertools.groupby(sorted_items, group):
             l_items = list(items)
-            task = ImportTask(task.toppath, [i.path for i in l_items], l_items)
+            paths = [i.path for i in l_items]
+            if task.toppath and session.already_imported(task.toppath, paths):
+                log.debug(
+                    "Skipping previously-imported album: {}",
+                    displayable_path(paths),
+                )
+                continue
+
+            group_task = ImportTask(task.toppath, paths, l_items)
             # Grouped by tag, not by directory: nothing for a rescan to
             # reconstruct, so the choice is withheld (see `_get_choices`).
-            task.is_grouped = True
-            tasks += task.handle_created(session)
-        tasks.append(SentinelImportTask(task.toppath, task.paths))
+            group_task.is_grouped = True
+            tasks += group_task.handle_created(session)
+        task.subtasks = tasks
+        # Only record the directory when it was split at the prompt: with the
+        # `group_albums` option, albums added to it later must be imported.
+        split_task = task if task.choice_flag is Action.ALBUMS else None
+        sentinel = SentinelImportTask(task.toppath, task.paths, split_task)
 
-        out = pipeline.multiple(tasks)
+        out = pipeline.multiple([*tasks, sentinel])
 
 
 @pipeline.mutator_stage
@@ -253,10 +265,23 @@ def user_query(session: ImportSession, task: ImportTask) -> StageReturn:
     if task.choice_flag is Action.TRACKS:
         # Set up a little pipeline for dealing with the singletons.
         def emitter(task: ImportTask) -> Iterator[BaseImportTask]:
+            tasks: list[ImportTask] = []
+            task.subtasks = tasks
             for item in task.items:
-                task = SingletonImportTask(task.toppath, item)
-                yield from task.handle_created(session)
-            yield SentinelImportTask(task.toppath, task.paths)
+                if task.toppath and session.already_imported(
+                    task.toppath, [item.path]
+                ):
+                    log.debug(
+                        "Skipping previously-imported path: {}",
+                        displayable_path(item.path),
+                    )
+                    continue
+
+                item_task = SingletonImportTask(task.toppath, item)
+                created = item_task.handle_created(session)
+                tasks += created
+                yield from created
+            yield SentinelImportTask(task.toppath, task.paths, task)
 
         return _extend_pipeline(
             emitter(task), lookup_candidates(session), user_query(session)
@@ -465,9 +490,11 @@ def _merge_duplicates(session: ImportSession, task: ImportTask) -> ImportTask:
     # Record merged paths in the session so they are not reimported
     session.mark_merged(duplicate_paths)
 
-    return ImportTask(
+    merged_task = ImportTask(
         None, task.paths + duplicate_paths, task.items + duplicate_items
     )
+    task.subtasks = [merged_task]
+    return merged_task
 
 
 def _extend_pipeline(
