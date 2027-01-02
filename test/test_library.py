@@ -857,6 +857,40 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         self._assert_dest(b"/base/foo [2001]/the title", i1)
         self._assert_dest(b"/base/foo [2002]/the title", i2)
 
+    @pytest.mark.parametrize(
+        "key, val, title1, title2",
+        [
+            pytest.param(
+                "asciify_paths",
+                True,
+                "Ayase F\u016bka",
+                "Ayase Fuka",
+                id="test_asciify_paths",
+            ),
+            pytest.param(
+                "path_sep_replace",
+                " ",
+                "Ayase/Fuka",
+                "Ayase Fuka",
+                id="test_path_sep_replace",
+            ),
+        ],
+    )
+    def test_config_variations(self, items, key, val, title1, title2):
+        i1, i2 = items
+
+        beets.config[key] = val
+
+        album1 = self.lib.get_album(i1)
+        album2 = self.lib.get_album(i2)
+        album1.album = title1
+        album2.album = title2
+        album1.store()
+        album2.store()
+
+        self._assert_dest(b"/base/foo [2001]/the title", i1)
+        self._assert_dest(b"/base/foo [2002]/the title", i2)
+
     @pytest.mark.parametrize("inherit", [True, False])
     def test_store_invalidates_uniqueness(self, items, inherit):
         i1, i2 = items
@@ -1003,9 +1037,9 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         self.lib.add(i3)
 
         expected = [
-            (f"/base/foo/{merged_title} [2003]".encode("utf-8"), i3),
-            (f"/base/foo/{merged_title} [2001]".encode("utf-8"), i1),
-            (f"/base/foo/{merged_title} [2002]".encode("utf-8"), i2),
+            (f"/base/foo/{merged_title} [2003]".encode(), i3),
+            (f"/base/foo/{merged_title} [2001]".encode(), i1),
+            (f"/base/foo/{merged_title} [2002]".encode(), i2),
         ]
         for path, track in expected if singleton_first else reversed(expected):
             self._assert_dest(path, track)
@@ -1023,6 +1057,38 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
         # Titles preserve their original normalization on disk.
         self._assert_dest(b"/base/foo/Ayase F\xc5\xabka [2001]", i1)
         self._assert_dest(b"/base/foo/Ayase Fu\xcc\x84ka [2002]", i2)
+
+    @pytest.mark.parametrize(
+        "key, val, title1, title2",
+        [
+            pytest.param(
+                "asciify_paths",
+                True,
+                "Ayase F\u016bka",
+                "Ayase Fuka",
+                id="test_asciify_paths",
+            ),
+            pytest.param(
+                "path_sep_replace",
+                " ",
+                "Ayase/Fuka",
+                "Ayase Fuka",
+                id="test_path_sep_replace",
+            ),
+        ],
+    )
+    def test_config_variations(self, items, key, val, title1, title2):
+        i1, i2 = items
+
+        beets.config[key] = val
+
+        i1.title = title1
+        i1.store()
+        i2.title = title2
+        i2.store()
+
+        self._assert_dest(b"/base/foo/Ayase Fuka [2001]", i1)
+        self._assert_dest(b"/base/foo/Ayase Fuka [2002]", i2)
 
     def test_unique_separates_identically_formatted_query_values(
         self, items, config
