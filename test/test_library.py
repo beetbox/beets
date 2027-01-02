@@ -804,9 +804,9 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
         "title1, title2, title3",
         [
             pytest.param(
-                "AC/DC", "AC/DC", "AC_DC", id="test_unique_path_replacements"
+                "AC/DC", "AC/DC", "AC_DC", id="unique_path_replacements"
             ),
-            pytest.param(".", "?", "_", id="test_special_character_titles"),
+            pytest.param(".", "?", "_", id="special_character_titles"),
         ],
     )
     def test_unique_path_replacements(
@@ -864,19 +864,19 @@ class TestDisambiguation(TestHelper, PathFormattingMixin):
                 {"asciify_paths": True},
                 "Ayase F\u016bka",
                 "Ayase Fuka",
-                id="test_asciify_paths",
+                id="asciify_paths",
             ),
             pytest.param(
                 {"path_sep_replace": " "},
                 "Ayase/Fuka",
                 "Ayase Fuka",
-                id="test_path_sep_replace",
+                id="path_sep_replace",
             ),
             pytest.param(
                 {"replace": {}},
                 "Ayase/Fuka",
                 "Ayase_Fuka",
-                id="test_empty_replacements",
+                id="empty_replacements",
             ),
         ],
     )
@@ -1020,10 +1020,10 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
                 "AC/DC",
                 "AC_DC",
                 "AC_DC",
-                id="test_unique_path_replacements",
+                id="unique_path_replacements",
             ),
             pytest.param(
-                ".", "?", "_", "_", id="test_special_character_titles"
+                ".", "?", "_", "_", id="special_character_titles"
             ),
         ],
     )
@@ -1070,19 +1070,19 @@ class TestSingletonDisambiguation(TestHelper, PathFormattingMixin):
                 {"asciify_paths": True},
                 "Ayase F\u016bka",
                 "Ayase Fuka",
-                id="test_asciify_paths",
+                id="asciify_paths",
             ),
             pytest.param(
                 {"path_sep_replace": " "},
                 "Ayase/Fuka",
                 "Ayase Fuka",
-                id="test_path_sep_replace",
+                id="path_sep_replace",
             ),
             pytest.param(
                 {"replace": {}, "path_sep_replace": " "},
                 "Ayase/Fuka",
                 "Ayase Fuka",
-                id="test_empty_replacements",
+                id="empty_replacements",
             ),
         ],
     )
